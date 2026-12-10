@@ -22,6 +22,7 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `closeTab` | Close {name} | إغلاق {name} |
 | `tabSaved` | ({format}) | ({format}) |
 | `tabUnsaved` | ({format}, unsaved) | ({format}، غير محفوظ) |
+| `tabMissing` | (not found) | (غير موجود) |
 | `direction` | Direction | الاتجاه |
 | `left` | Left | يسار |
 | `auto` | Auto | تلقائي |
@@ -86,6 +87,10 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `fileNotFound` | “{name}” is no longer there. | لم يعد «{name}» موجودًا. |
 | `fileDenied` | “{name}” cannot be read or written here: permission was refused. | تعذّرت قراءة «{name}» أو كتابته هنا: رُفض الإذن. |
 | `fileFailed` | “{name}” could not be read or written. | تعذّرت قراءة «{name}» أو كتابته. |
+| `missingTitle` | This file is not in its place | الملف غير موجود في مكانه |
+| `missingText` | It may have been moved, renamed or deleted, or its drive is not connected now. Connect the drive, then try again. | ربما نُقل أو غُيّر اسمه أو حُذف، أو أن قرصه غير موصول الآن. صِل القرص ثم أعد المحاولة. |
+| `unreadableTitle` | This file could not be opened | تعذّر فتح الملف |
+| `tryAgain` | Try again | أعد المحاولة |
 | `notUtf8` | This file is not valid UTF-8 (byte {byte}), so it was opened as Windows-1256 (Arabic). Nothing is lost. If the text looks wrong, reopen it in another encoding. | هذا الملف ليس UTF-8 صالحًا (البايت {byte})، ففُتح بترميز Windows-1256 (العربي). لم يضع شيء. إن بدا النص غير صحيح فأعد فتحه بترميز آخر. |
 | `ignoredBom` | This file starts with a {encoding} mark, but the rest is not valid {encoding}. It was opened as Windows-1256 (Arabic). Nothing is lost. | يبدأ هذا الملف بعلامة {encoding} لكن بقيته ليست {encoding} صالحًا. فُتح بترميز Windows-1256 (العربي). لم يضع شيء. |
 | `notValidIn` | These bytes are not valid {encoding} (byte {byte}). The document was left as it was. | هذه البايتات ليست {encoding} صالحًا (البايت {byte}). بقي المستند كما كان. |

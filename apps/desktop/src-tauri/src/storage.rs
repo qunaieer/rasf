@@ -211,23 +211,15 @@ pub fn save_session(place: &Place, session: &Session) -> io::Result<()> {
     write_replacing(&session_file(place), text.as_bytes())
 }
 
-/// The files of the last session that are still there, with the place of the
-/// one in front among them. A file that is gone is left out; if it was the
-/// one in front, none is.
+/// The files of the last session, with the place of the one in front among
+/// them. A file that is not there is kept too: the page shows its tab struck
+/// through, since a network drive or a removable disk may only be out of
+/// reach for now (D-096). Nothing is asked of the disk here, so a drive that
+/// does not answer cannot hold up the start.
 pub fn session_files(place: &Place) -> (Vec<SessionFile>, Option<usize>) {
     let session = load_session(place);
-    let mut files = Vec::new();
-    let mut active = None;
-    for (index, file) in session.files.into_iter().enumerate() {
-        if !file.path.is_file() {
-            continue;
-        }
-        if session.active == Some(index) {
-            active = Some(files.len());
-        }
-        files.push(file);
-    }
-    (files, active)
+    let active = session.active.filter(|&index| index < session.files.len());
+    (session.files, active)
 }
 
 // --- The window ---------------------------------------------------------------
@@ -377,7 +369,7 @@ mod tests {
     }
 
     #[test]
-    fn the_last_session_is_kept_in_order_and_files_that_are_gone_are_left_out() {
+    fn the_last_session_is_kept_in_order_with_files_that_are_gone() {
         let root = scratch("session");
         let place = find_place(None, &root.join("user"));
         assert_eq!(load_session(&place), Session::default());
@@ -408,18 +400,13 @@ mod tests {
         assert_eq!(files, session.files);
         assert_eq!(active, Some(2));
 
-        // The first file is gone: the others keep their order, and the one in
-        // front is still the last.
+        // A file that is gone stays in its place (the page strikes its tab
+        // through), and the one in front stays in front.
         fs::remove_file(&paths[0]).unwrap();
-        let (files, active) = session_files(&place);
-        assert_eq!(
-            files.iter().map(|f| f.state.as_str()).collect::<Vec<_>>(),
-            ["state 1", "state 2"]
-        );
-        assert_eq!(active, Some(1));
-        // The file in front is gone: none is in front.
         fs::remove_file(&paths[2]).unwrap();
-        assert_eq!(session_files(&place).1, None);
+        let (files, active) = session_files(&place);
+        assert_eq!(files, session.files);
+        assert_eq!(active, Some(2));
 
         // A text that is too long is not kept; a place past the end is dropped.
         let long = Session {

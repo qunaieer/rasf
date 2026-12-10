@@ -55,9 +55,12 @@ export class Session {
   /** Called once the window has started. */
   async start(): Promise<void> {
     const host = this.#app.host;
-    // First the files of the last session; then the ones the app was started
-    // with, so that a file opened from outside ends in front of them.
-    await this.#reopenLast();
+    // The files the app was started with are known first: the one in front
+    // is then shown at once, and no other is shown on the way (D-096).
+    const started = host.takeOpenedFiles
+      ? await host.takeOpenedFiles().catch(() => [] as const)
+      : [];
+    await this.#reopenLast(started);
     host.onFilesOpened?.((files) => {
       for (const file of files) this.#app.run(() => this.#app.openHostFile(file));
     });
@@ -73,30 +76,71 @@ export class Session {
   /**
    * Reopens the files that were open when the window was last closed, in
    * the order of their tabs, each in its direction mode and with its caret
-   * where it was. They are read from the disk as they are now. A file that
-   * cannot be opened any more is left out, and nothing is said about it.
+   * where it was (D-066, D-096). All the tabs are there at once, but only the file
+   * in front is read and shown first: the one the app was started with, else
+   * the one that was in front. The others are read after it, behind it, so
+   * the window never runs through them. A file that cannot be read keeps
+   * its tab, struck through: its drive may only be out of reach for now.
    */
-  async #reopenLast(): Promise<void> {
+  async #reopenLast(started: readonly HostFile[]): Promise<void> {
     const app = this.#app;
     const store = app.host.lastSession;
-    // A visit leaves the last session alone: not read, so never written either.
-    if (app.visit) return;
+    const placed: Doc[] = [];
     try {
-      if (!store || !app.settings.value.restoreSession) return;
-      const last = await store.load().catch(() => undefined);
-      if (!last) return;
-      let front: Doc | undefined;
-      for (const [index, entry] of last.files.entries()) {
-        const doc = await app.openHostFile(entry.file).catch(() => undefined);
-        if (!doc) continue;
-        this.#putBack(doc, entry.state);
-        if (index === last.active) front = doc;
+      // A visit leaves the last session alone: not read, so never written either.
+      if (store && !app.visit && app.settings.value.restoreSession) {
+        const last = await store.load().catch(() => undefined);
+        for (const entry of last?.files ?? []) placed.push(app.placeWaiting(entry));
+        if (last && started.length === 0) {
+          const front = placed[last.active ?? placed.length - 1];
+          if (front) {
+            app.activate(front);
+            await this.load(front);
+          }
+        }
       }
-      if (front) app.activate(front);
+      for (const file of started) {
+        try {
+          await app.openHostFile(file);
+        } catch (error) {
+          app.run(() => Promise.reject(error));
+        }
+      }
     } finally {
-      this.#sessionRead = true;
+      if (!app.visit) this.#sessionRead = true;
       this.changed();
     }
+    // The others, one after another, without changing what is shown.
+    void (async () => {
+      for (const doc of placed) {
+        if (doc.waiting && !doc.waiting.missing && app.docs.includes(doc)) await this.load(doc);
+      }
+    })();
+  }
+
+  /**
+   * Reads a file of the last session into its tab. Never twice at once; a
+   * file that cannot be read is marked as not found, and its tab says so.
+   */
+  load(doc: Doc): Promise<void> {
+    const waiting = doc.waiting;
+    if (!waiting) return Promise.resolve();
+    waiting.reading ??= (async () => {
+      try {
+        await doc.editor.openFile(waiting.file);
+        if (doc.waiting !== waiting) return;
+        doc.waiting = undefined;
+        if (waiting.file.readOnly) doc.notice = { kind: 'read-only' };
+        this.#putBack(doc, waiting.state);
+      } catch (error) {
+        waiting.missing = true;
+        waiting.error = error;
+      } finally {
+        waiting.reading = undefined;
+        this.#app.restored(doc);
+      }
+    })();
+    return waiting.reading;
   }
 
   /** Gives a reopened file its direction mode and its caret back. */
@@ -134,11 +178,13 @@ export class Session {
     const files: SessionFile[] = [];
     let active: number | undefined;
     for (const doc of app.docs) {
-      const file = doc.editor.file;
+      // A file not read yet, or not found, keeps what was kept for it.
+      const waiting = doc.waiting;
+      const file = waiting?.file ?? doc.editor.file;
       if (!file) continue;
       if (doc === app.active) active = files.length;
       const state = { mode: doc.editor.directionMode, head: doc.editor.selection.head };
-      files.push({ file, state: JSON.stringify(state) });
+      files.push({ file, state: waiting ? waiting.state : JSON.stringify(state) });
     }
     // A convenience: a failure here must not disturb the work.
     await store.save(files, active).catch(() => undefined);
@@ -179,7 +225,7 @@ export class Session {
   closed(doc: Doc): void {
     clearTimeout(doc.recoveryTimer);
     void this.#clearCopy(doc);
-    const file = doc.editor.file;
+    const file = doc.editor.file ?? doc.waiting?.file;
     if (!file) return;
     const index = this.#closed.findIndex((other) => other.id === file.id);
     if (index >= 0) this.#closed.splice(index, 1);

@@ -21,6 +21,7 @@ export const ar: Messages = {
   closeTab: 'إغلاق {name}',
   tabSaved: '({format})',
   tabUnsaved: '({format}، غير محفوظ)',
+  tabMissing: '(غير موجود)',
   direction: 'الاتجاه',
   left: 'يسار',
   auto: 'تلقائي',
@@ -99,6 +100,10 @@ export const ar: Messages = {
   fileNotFound: 'لم يعد «{name}» موجودًا.',
   fileDenied: 'تعذّرت قراءة «{name}» أو كتابته هنا: رُفض الإذن.',
   fileFailed: 'تعذّرت قراءة «{name}» أو كتابته.',
+  missingTitle: 'الملف غير موجود في مكانه',
+  missingText: 'ربما نُقل أو غُيّر اسمه أو حُذف، أو أن قرصه غير موصول الآن. صِل القرص ثم أعد المحاولة.',
+  unreadableTitle: 'تعذّر فتح الملف',
+  tryAgain: 'أعد المحاولة',
   notUtf8:
     'هذا الملف ليس UTF-8 صالحًا (البايت {byte})، ففُتح بترميز Windows-1256 (العربي). لم يضع شيء. إن بدا النص غير صحيح فأعد فتحه بترميز آخر.',
   ignoredBom:

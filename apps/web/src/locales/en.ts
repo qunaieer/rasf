@@ -22,6 +22,7 @@ export const en = {
   closeTab: 'Close {name}',
   tabSaved: '({format})',
   tabUnsaved: '({format}, unsaved)',
+  tabMissing: '(not found)',
   direction: 'Direction',
   left: 'Left',
   auto: 'Auto',
@@ -102,6 +103,11 @@ export const en = {
   fileNotFound: '“{name}” is no longer there.',
   fileDenied: '“{name}” cannot be read or written here: permission was refused.',
   fileFailed: '“{name}” could not be read or written.',
+  missingTitle: 'This file is not in its place',
+  missingText:
+    'It may have been moved, renamed or deleted, or its drive is not connected now. Connect the drive, then try again.',
+  unreadableTitle: 'This file could not be opened',
+  tryAgain: 'Try again',
   notUtf8:
     'This file is not valid UTF-8 (byte {byte}), so it was opened as Windows-1256 (Arabic). Nothing is lost. If the text looks wrong, reopen it in another encoding.',
   ignoredBom:

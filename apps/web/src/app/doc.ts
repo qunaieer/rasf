@@ -32,6 +32,24 @@ export type Notice =
       readonly saving: boolean;
     };
 
+/**
+ * A file of the last session whose tab is there but which is not read yet
+ * (D-096): the one in front is read first, the others after it.
+ */
+export interface Waiting {
+  readonly file: HostFile;
+  /** What the session kept for it (its direction mode, its caret). */
+  readonly state: string;
+  /** Its folder, shown when it is not found. */
+  readonly folder?: string;
+  /** It could not be read: its tab is struck through until it is read or closed. */
+  missing: boolean;
+  /** Why it could not be read. */
+  error?: unknown;
+  /** The reading under way, so that it is never started twice. */
+  reading?: Promise<void> | undefined;
+}
+
 let count = 0;
 
 /** Letters and digits only: the host uses it as a file name in its recovery folder. */
@@ -61,6 +79,8 @@ export class Doc {
   recoverySaved = false;
   /** The Markdown preview beside the source, while it is shown. */
   preview: Preview | undefined;
+  /** A file of the last session not read yet, or not found: the editor is not shown. */
+  waiting: Waiting | undefined;
 
   constructor(
     parent: HTMLElement,
@@ -86,7 +106,12 @@ export class Doc {
   /** A new document nobody has typed in: the next file opened may take its place. */
   get blank(): boolean {
     const status = this.editor.status;
-    return status.fileName === undefined && !status.unsaved && this.editor.length === 0;
+    return (
+      this.waiting === undefined &&
+      status.fileName === undefined &&
+      !status.unsaved &&
+      this.editor.length === 0
+    );
   }
 
   destroy(): void {

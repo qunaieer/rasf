@@ -231,6 +231,12 @@ export class DesktopHost implements Host {
     };
   }
 
+  /** The files the app was started with, taken before the last session is shown. */
+  async takeOpenedFiles(): Promise<readonly HostFile[]> {
+    const files = await call<HostFile[]>(undefined, 'take_opened_files');
+    return files.map((file) => this.#remember(file));
+  }
+
   // --- Settings, recent files, recovery (decision D-024) ----------------------
 
   /** One JSON file in the per-user folder, or beside the program in portable mode. */
@@ -302,14 +308,18 @@ export class DesktopHost implements Host {
       const entries = files.map((entry) => ({ id: entry.file.id, state: entry.state }));
       await this.#sessionInTurn(() => invoke('save_session', { entries, active: active ?? null }));
     },
-    load: async (): Promise<{ files: { file: HostFile; state: string }[]; active?: number }> => {
+    load: async (): Promise<{
+      files: { file: HostFile; state: string; folder: string }[];
+      active?: number;
+    }> => {
       const last = await invoke<{
-        files: { file: HostFile; state: string }[];
+        files: { file: HostFile; state: string; folder: string }[];
         active: number | null;
       }>('load_session');
       const files = last.files.map((entry) => ({
         file: this.#remember(entry.file),
         state: entry.state,
+        folder: entry.folder,
       }));
       return last.active === null ? { files } : { files, active: last.active };
     },

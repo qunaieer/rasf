@@ -329,6 +329,12 @@ kbd {
   background: var(--chrome-accent);
 }
 
+/* A file of the last session that is not found: its name struck through (D-096). */
+.tab.missing .tab-name {
+  color: var(--chrome-muted);
+  text-decoration: line-through;
+}
+
 .strip.dragging,
 .strip.dragging .tab {
   cursor: grabbing;
@@ -631,6 +637,63 @@ kbd {
 
 .doc {
   height: 100%;
+}
+
+/* A file of the last session not read yet, or not found: no editor, its page instead.
+   (CodeMirror's own style shows its editor with !important.) */
+.doc.waiting > :not(.doc-waiting) {
+  display: none !important;
+}
+
+.doc-waiting {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  padding-inline: clamp(24px, 11vw, 130px) 24px;
+  overflow: auto;
+}
+
+.doc-missing {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.doc-missing h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.doc-missing p {
+  max-width: 480px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.doc-missing .doc-missing-name {
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
+
+.doc-missing-folder {
+  font-family: var(--f-code);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.doc-missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.doc-missing-actions .button {
+  height: 36px;
+  padding: 0 16px;
 }
 
 /* Find: a row, not a dialog. */

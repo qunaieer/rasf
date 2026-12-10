@@ -476,11 +476,52 @@ test.describe('the files of the last session (decision D-066)', () => {
     expect(await page.evaluate(() => window.fake.writes())).toEqual([]);
     // The other files kept their own mode, and are read as they are on the disk now.
     await page.locator('#tabs .tab').first().click();
-    expect(await text(page)).toBe('# ملاحظات جديدة\n');
+    await expect.poll(() => text(page)).toBe('# ملاحظات جديدة\n');
     expect(await page.evaluate(() => window.rasf.editor.directionMode)).toBe('auto');
   });
 
-  test('a closed tab does not come back; a file that is gone is left out; a new file that was never saved is not kept', async ({
+  test('the window goes straight to the tab in front, or to the file it was started with, never through the others', async ({
+    page,
+  }) => {
+    await openAll(page);
+    await page.locator('#tabs .tab').nth(1).click();
+    await expect.poll(async () => (await kept(page)).active).toBe(1);
+    // Every tab that is ever in front during the start, in order.
+    await page.addInitScript(() => {
+      const fronts: string[] = [];
+      (window as unknown as { fronts: string[] }).fronts = fronts;
+      const look = (): void => {
+        const name = document.querySelector('#tabs .tab[aria-selected="true"] .tab-name');
+        const shown = name?.textContent ?? '';
+        if (shown && fronts[fronts.length - 1] !== shown) fronts.push(shown);
+      };
+      new MutationObserver(look).observe(document, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['aria-selected'],
+      });
+    });
+    const fronts = () => page.evaluate(() => (window as unknown as { fronts: string[] }).fronts);
+
+    await restart(page);
+    await expect.poll(() => tabNames(page)).toEqual(['notes.md', 'data.json', 'page.xml']);
+    expect(await text(page)).toBe('{"اسم": "قيمة"}\n');
+    expect(await fronts()).toEqual(['data.json']);
+    // The others were read behind it.
+    await page.locator('#tabs .tab').nth(2).click();
+    await expect.poll(() => text(page)).toBe('<a>نص</a>\n');
+
+    // Started with a file, as from the system's "Open with": that file is in
+    // front at once, behind it the tabs of the last session.
+    await page.evaluate(() => window.fake.startWith(['notes.md']));
+    await restart(page);
+    await expect.poll(() => tabNames(page)).toEqual(['notes.md', 'data.json', 'page.xml']);
+    await expect.poll(() => text(page)).toBe('# ملاحظات\n\nسطر أول\nسطر ثان\n');
+    expect(await fronts()).toEqual(['notes.md']);
+  });
+
+  test('a closed tab does not come back; a file that is gone keeps a struck-through tab; a new file that was never saved is not kept', async ({
     page,
   }) => {
     await openAll(page);
@@ -495,11 +536,41 @@ test.describe('the files of the last session (decision D-066)', () => {
     // The new file is in front: none of the kept files is.
     await expect.poll(async () => (await kept(page)).active).toBeNull();
 
-    // The first file is deleted while the app is closed.
+    // The first file is deleted while the app is closed: its tab stays, struck
+    // through, and says why when it is in front. Nothing is asked.
     await page.evaluate(() => window.fake.removeFromDisk('notes.md'));
     await restart(page);
-    await expect.poll(() => tabNames(page)).toEqual(['data.json']);
+    await expect.poll(() => tabNames(page)).toEqual(['notes.md', 'data.json']);
     await expect(dialog(page)).toBeHidden();
+    const gone = page.locator('#tabs .tab').first();
+    await expect(gone).toHaveClass(/missing/);
+    await expect(gone).toContainText('(not found)');
+    await gone.click();
+    const missing = page.locator('.doc:not([hidden]) .doc-missing');
+    await expect(missing.locator('h2')).toHaveText('This file is not in its place');
+    await expect(page.locator('.doc:not([hidden]) .cm-editor')).toBeHidden();
+    // Save does nothing for it; it stays in the session.
+    await page.keyboard.press('Control+s');
+    expect(await page.evaluate(() => window.fake.saveAsAsked())).toEqual([]);
+    await expect
+      .poll(async () => (await kept(page)).files.map((file) => file.name))
+      .toEqual(['notes.md', 'data.json']);
+
+    // The file is back (a drive connected again): Try again reads it.
+    await page.evaluate(() => window.fake.changeOnDisk('notes.md', '# عادت\n'));
+    await missing.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(() => text(page)).toBe('# عادت\n');
+    await expect(gone).not.toHaveClass(/missing/);
+
+    // Gone again at the next start: Close tab takes it out of the session.
+    await page.evaluate(() => window.fake.removeFromDisk('notes.md'));
+    await restart(page);
+    await page.locator('#tabs .tab').first().click();
+    await missing.getByRole('button', { name: 'Close tab' }).click();
+    await expect.poll(() => tabNames(page)).toEqual(['data.json']);
+    await expect
+      .poll(async () => (await kept(page)).files.map((file) => file.name))
+      .toEqual(['data.json']);
   });
 
   test('a file opened from outside at the same start ends in front of them', async ({ page }) => {

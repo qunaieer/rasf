@@ -93,6 +93,8 @@ export interface SessionFile {
   readonly file: HostFile;
   /** A short text of the page's own (the file's direction mode, its caret). */
   readonly state: string;
+  /** The file's folder, shown only, when the host gives it (where a file that is gone was). */
+  readonly folder?: string;
 }
 
 /** What the window needs from its host, on top of what an editor needs. */
@@ -141,7 +143,8 @@ export interface PageHost extends Host {
   /**
    * The files that were open when the window was last closed (decision
    * D-066): kept by the host under its own names for them, so the page
-   * never holds a path. `load` gives those that are still there.
+   * never holds a path. `load` gives them all, those that are gone too: the
+   * page finds out when it reads them.
    */
   readonly lastSession?: {
     save(files: readonly SessionFile[], active: number | undefined): Promise<void>;
@@ -149,6 +152,12 @@ export interface PageHost extends Host {
   };
   /** Files opened from outside the page: dropped on the window, opened with Rasf, a second start. */
   onFilesOpened?(listener: (files: readonly HostFile[]) => void): Unsubscribe;
+  /**
+   * The files the app was started with (opened with Rasf from the system),
+   * taken before the last session is shown: they are read before its files,
+   * and the last of them is in front.
+   */
+  takeOpenedFiles?(): Promise<readonly HostFile[]>;
   /** The keyboard's language, read from the system before any key is typed. */
   readonly keyboardLanguage?: {
     onChange(listener: (language: 'ar' | 'en') => void): Unsubscribe;
@@ -811,7 +820,15 @@ export class App {
   async openHostFile(file: HostFile): Promise<Doc> {
     const already = this.docs.find((doc) => doc.fileId === file.id);
     if (already) {
+      const waiting = already.waiting;
+      // A file of the last session not read yet, or not found then: asked
+      // for again, it is read now, and its text is there when this resolves.
+      if (waiting) waiting.missing = false;
       this.activate(already);
+      if (waiting) {
+        await this.session.load(already);
+        if (already.waiting) throw already.waiting.error;
+      }
       return already;
     }
     const reused = this.active?.blank ? this.active : undefined;
@@ -827,6 +844,40 @@ export class App {
     this.activate(doc);
     void this.session.refreshRecent();
     return doc;
+  }
+
+  /**
+   * Gives a file of the last session its tab without reading it or showing
+   * it (D-096): the window is drawn once the one in front is chosen.
+   */
+  placeWaiting(entry: SessionFile): Doc {
+    const doc = this.#takeDoc();
+    doc.fileId = entry.file.id;
+    doc.waiting = {
+      file: entry.file,
+      state: entry.state,
+      ...(entry.folder ? { folder: entry.folder } : {}),
+      missing: false,
+    };
+    return doc;
+  }
+
+  /** A file of the last session was read, or was not found: its tab and, in front, its page are drawn again. */
+  restored(doc: Doc): void {
+    if (!this.docs.includes(doc)) return;
+    if (doc !== this.active) {
+      this.#renderTabs();
+      return;
+    }
+    // The keyboard goes to the text unless the user went somewhere else meanwhile.
+    const focused = document.activeElement;
+    const free =
+      !focused ||
+      focused === document.body ||
+      focused === this.#tabElements.get(doc) ||
+      doc.element.contains(focused);
+    this.#renderAll();
+    if (free && this.page === 'none' && !doc.waiting) doc.editor.focus();
   }
 
   /** Shows bytes the page read itself (a file dropped on the browser page) in a tab. */
@@ -918,7 +969,8 @@ export class App {
 
   /** Saves the active file; `elsewhere` asks for a new place ("Save as"). */
   async save(elsewhere = false, doc = this.active): Promise<boolean> {
-    if (!doc) return false;
+    // A file not read yet has no text of its own to write.
+    if (!doc || doc.waiting) return false;
     try {
       const saved = elsewhere ? await doc.editor.saveAs() : await doc.editor.save();
       if (saved && doc.notice?.kind === 'unencodable') this.#setNotice(doc, undefined);
@@ -975,7 +1027,10 @@ export class App {
     this.#renderAll();
     if (changed) this.#find.refresh();
     this.#tabElements.get(doc)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    doc.editor.focus();
+    // A file of the last session is read as soon as it is in front.
+    if (doc.waiting && !doc.waiting.missing) void this.session.load(doc);
+    if (doc.waiting) this.#tabElements.get(doc)?.focus();
+    else doc.editor.focus();
   }
 
   /** Moves to the tab after (1) or before (-1) the active one, round and round. */
@@ -996,7 +1051,7 @@ export class App {
   }
 
   nameOf(doc: Doc): string {
-    return doc.editor.status.fileName ?? this.messages.newDocument;
+    return doc.editor.status.fileName ?? doc.waiting?.file.name ?? this.messages.newDocument;
   }
 
   /** The format of a file, in the interface language ("Plain text", "نص عادي"). */
@@ -1892,14 +1947,18 @@ export class App {
         HTMLElement,
         HTMLElement,
       ];
+      const missing = doc.waiting?.missing === true;
       nameElement.textContent = name;
-      // The format and the unsaved state, for people who do not see the dot.
-      detail.textContent = fill(status.unsaved ? m.tabUnsaved : m.tabSaved, {
-        format: this.formatName(doc),
-      });
-      tab.title = `${name} · ${this.formatName(doc)}`;
+      // The format and the unsaved state, for people who do not see the dot
+      // (a file that is not found says so instead: its name is struck through).
+      detail.textContent = missing
+        ? m.tabMissing
+        : fill(status.unsaved ? m.tabUnsaved : m.tabSaved, { format: this.formatName(doc) });
+      tab.title = missing ? `${name} · ${m.missingTitle}` : `${name} · ${this.formatName(doc)}`;
       tab.classList.toggle('active', active);
       tab.classList.toggle('unsaved', status.unsaved);
+      tab.classList.toggle('missing', missing);
+      this.#renderWaiting(doc);
       tab.setAttribute('aria-selected', String(active));
       tab.tabIndex = active ? 0 : -1;
       const closeLabel = fill(m.closeTab, { name });
@@ -1915,6 +1974,70 @@ export class App {
         this.#showTabArrows();
       }
     });
+  }
+
+  /**
+   * In place of the editor of a file of the last session. Nothing while it
+   * is read; where it is not found, why, where it was, and what can be done.
+   */
+  #renderWaiting(doc: Doc): void {
+    const waiting = doc.waiting;
+    const element = doc.element;
+    element.classList.toggle('waiting', waiting !== undefined);
+    if (!waiting) {
+      if (element.dataset['waiting'] === undefined) return;
+      delete element.dataset['waiting'];
+      element.querySelector(':scope > .doc-waiting')?.remove();
+      return;
+    }
+    // Drawn again only when it changes (or the language does).
+    const key = `${waiting.missing ? 'missing' : 'reading'}:${document.documentElement.lang}`;
+    if (element.dataset['waiting'] === key) return;
+    element.dataset['waiting'] = key;
+    element.querySelector(':scope > .doc-waiting')?.remove();
+    const m = this.messages;
+    const error = waiting.error as { reason?: string } | undefined;
+    const notFound = error === undefined || error.reason === 'not-found';
+    const panel = h(
+      'div',
+      { class: 'doc-waiting' },
+      waiting.missing &&
+        h(
+          'div',
+          { class: 'doc-missing', role: 'status' },
+          h('h2', {}, notFound ? m.missingTitle : m.unreadableTitle),
+          h('p', { class: 'doc-missing-name' }, h('bdi', {}, waiting.file.name)),
+          waiting.folder && h('p', { class: 'doc-missing-folder', dir: 'ltr' }, waiting.folder),
+          notFound && h('p', { class: 'doc-missing-text' }, m.missingText),
+          h(
+            'div',
+            { class: 'doc-missing-actions' },
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'button main',
+                onclick: () => {
+                  waiting.missing = false;
+                  this.#renderTabs();
+                  void this.session.load(doc);
+                },
+              },
+              m.tryAgain,
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'button',
+                onclick: () => this.run(() => this.closeDoc(doc)),
+              },
+              m.commands.closeTab,
+            ),
+          ),
+        ),
+    );
+    element.append(panel);
   }
 
   /** +1 when the row of tabs runs to the right (a left-to-right window), -1 when to the left. */
@@ -2160,7 +2283,8 @@ export class App {
   }
 
   #renderTools(): void {
-    const has = this.active !== undefined;
+    // A file of the last session not read yet has nothing to save or search.
+    const has = this.active !== undefined && !this.active.waiting;
     this.#toolButtons.save.disabled = !has;
     this.#toolButtons.find.disabled = !has;
     this.#toolButtons.find.setAttribute('aria-pressed', String(this.#find.isOpen));

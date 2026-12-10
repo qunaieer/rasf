@@ -69,7 +69,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-063 | Home is the edge on the side a line starts from, End the other edge; pressed again they go on to the whole line | Agreed |
 | D-064 | Markdown: the marker of a line follows the side; code and the front matter go to the right in Right; no option for list items; a space at the end of a line stays in its text | Agreed |
 | D-065 | Markdown preview: three looks, the side for everything, links that open, pictures beside the file | Agreed |
-| D-066 | The desktop window opens with the files of the last session | Agreed |
+| D-066 | The desktop window opens with the files of the last session | Agreed; "a file that is no longer there is left out" and the order of reading superseded by D-096 |
 | D-067 | The strip's three switches are three groups of the same build, each with its sign; they fold in a narrow window | Agreed |
 | D-068 | The Diriyah theme (the mud houses of Najd, with their white crowns under the strip) takes the place of Desert | Agreed; the colour of its wall and the size of its crowns changed by D-070 |
 | D-069 | The Fields view for JSON, YAML and XML: every value is a box in its place, and typing happens inside a box only | Agreed |
@@ -99,6 +99,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-093 | What is new in a version is read inside Rasf | Agreed |
 | D-094 | The fonts of the device are a list to choose from | Agreed |
 | D-095 | The full guide opens the guide page of the site | Agreed |
+| D-096 | The last session opens straight to the file in front; a file not found keeps its tab | Agreed |
 
 ## D-001 Web technologies, TypeScript
 
@@ -1095,7 +1096,7 @@ Before this the app did not open as it was closed, with its tabs: D-039 kept the
 
 - **What comes back:** the files that were open, in the order of their tabs, with the one that was in front in front. Each is read from the disk as it is at that moment: if another program changed it while the app was closed, the new content is what opens.
 - **Each file comes back as it was looked at:** in its direction mode (Auto, Left, Right), with the caret where it was (or at the end, when the file is shorter now).
-- **What does not come back:** a tab that was closed; a file that is no longer there (left out, and nothing is said); a new file that was never saved, which has no place on the disk. Unsaved work is not kept by this: closing the window still asks about it (D-039), and after a crash the recovery of D-039 puts it back, into the tab this decision reopened.
+- **What does not come back:** a tab that was closed; a file that is no longer there (left out, and nothing is said; superseded by D-096: its tab stays, struck through); a new file that was never saved, which has no place on the disk. Unsaved work is not kept by this: closing the window still asks about it (D-039), and after a crash the recovery of D-039 puts it back, into the tab this decision reopened.
 - **A file opened from outside at the same start** ("Open with", a file given to a second start) opens after them and ends in front.
 - **A setting turns it off** ("Open the files of the last session at start", in Settings under Editing, on by default). It is shown only where the host keeps a session: the desktop app. A browser tab cannot reopen a file by itself, and has neither the feature nor the setting.
 - **The page still never holds a path (D-020).** It tells the host which of its open files are open, by their numbers, with a short text of its own for each (the mode and the caret). The Rust side looks the paths up and keeps them in `session.json`, beside `recent.json`; at the next start it gives back numbers. The list is written a moment after it changes and once more when the window closes, so a crash loses at most the last second.
@@ -1495,6 +1496,21 @@ Completes D-092: the name of a font no longer has to be known and typed.
 - **The button looks like the main action of a page of Settings,** as "Look for a new version" in About (D-090): room around it and the accent colour.
 
 **Why:** the site's guide is the one written for readers, with its pictures and its layout; the Markdown file on GitHub is the source.
+
+## D-096 The last session opens straight to the file in front; a file not found keeps its tab
+
+D-066 read the files of the last session one after another and showed each as it came, so the window ran through every tab before it settled. A file that was gone was left out without a word. Supersedes those two points of D-066; the rest of it stands.
+
+- **All the tabs are there at once,** in their order, from the list the host kept. No file is read for that.
+- **The file in front is read first and shown:** the file the app was started with ("Open with" from the system), else the one that was in front at the last close, else the last tab. No other file is shown on the way.
+- **The others are read after it, one by one, behind it.** What is shown does not change. A tab clicked before its file is read shows it as soon as it is read.
+- **A file that cannot be read keeps its tab,** its name struck through and "(not found)" said to screen readers. Its page says the file is not in its place, with its name and folder, and offers **Try again** and **Close tab**. It stays in the session until it is read or closed. Save does nothing for it.
+- **The host no longer asks the disk at the start** whether each file is there. A network drive that does not answer cannot hold the window up; the page finds out when it reads the file.
+- **The host gives the files the app was started with before the session is shown** (`takeOpenedFiles`), so the page knows which file goes in front.
+
+**In the code:** `apps/web/src/app/session.ts` (`#reopenLast`, `load`); `placeWaiting`, `restored` and `#renderWaiting` in `apps/web/src/app/app.ts`; `Waiting` in `apps/web/src/app/doc.ts`; `session_files` in `apps/desktop/src-tauri/src/storage.rs`.
+
+**Why:** with many tabs the start flickered through all of them, and the more tabs, the longer it took before the file wanted was there. A file on a drive that is not connected yet is not gone: leaving it out lost it from the session.
 
 ## Milestones
 

@@ -301,6 +301,8 @@ struct SessionEntry {
 struct RestoredFile {
     file: HostFileDto,
     state: String,
+    /// The folder, shown only: where a file that is gone was.
+    folder: String,
 }
 
 #[derive(Serialize)]
@@ -338,7 +340,7 @@ fn save_session(
     Ok(storage::save_session(&place, &session)?)
 }
 
-/// The files of the last session that are still there, each with its number
+/// The files of the last session, those that are gone too, each with its number
 /// for this run and the text the page kept for it.
 #[tauri::command(async)]
 fn load_session(files: State<'_, FilesState>, place: State<'_, Place>) -> RestoredSession {
@@ -348,6 +350,11 @@ fn load_session(files: State<'_, FilesState>, place: State<'_, Place>) -> Restor
         files: kept
             .into_iter()
             .map(|file| RestoredFile {
+                folder: file
+                    .path
+                    .parent()
+                    .map(|d| d.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
                 file: known.register(file.path),
                 state: file.state,
             })

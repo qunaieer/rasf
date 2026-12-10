@@ -67,6 +67,8 @@ export interface FakeControls {
   session(): { files: { name: string; state: string }[]; active: number | null };
   /** Takes a file off the fake disk, as another program would. */
   removeFromDisk(name: string): void;
+  /** The files the next start is given, as when a file is opened with Rasf from the system. */
+  startWith(names: string[]): void;
   /** What the window asked about new versions, in order: "check" and "install". */
   updateCalls(): string[];
 }
@@ -268,6 +270,11 @@ export async function installFakeHost(page: Page, setup: FakeSetup = {}): Promis
         },
       },
       onFilesOpened: opened.add,
+      takeOpenedFiles: () => {
+        const names = read<string[]>('startWith', []);
+        write('startWith', []);
+        return Promise.resolve(names.map(fileFor));
+      },
       keyboardLanguage: { onChange: keyboard.add },
       lastSession: {
         save: (files: { file: File; state: string }[], active: number | undefined) => {
@@ -282,14 +289,12 @@ export async function installFakeHost(page: Page, setup: FakeSetup = {}): Promis
             'session',
             { files: [], active: null },
           );
-          const disk = read<Record<string, string>>('disk', {});
-          const files: { file: File; state: string }[] = [];
-          let active: number | undefined;
-          kept.files.forEach((entry, index) => {
-            if (!(entry.name in disk)) return;
-            if (kept.active === index) active = files.length;
-            files.push({ file: fileFor(entry.name), state: entry.state });
-          });
+          // As in the desktop app, a file that is gone is kept in its place.
+          const files = kept.files.map((entry) => ({
+            file: fileFor(entry.name),
+            state: entry.state,
+          }));
+          const active = kept.active ?? undefined;
           return Promise.resolve(active === undefined ? { files } : { files, active });
         },
       },
@@ -365,6 +370,7 @@ export async function installFakeHost(page: Page, setup: FakeSetup = {}): Promis
       },
       picturesAsked: () => read('picturesAsked', []),
       updateCalls: () => read('updateCalls', []),
+      startWith: (names) => write('startWith', names),
     };
     window.fake = controls;
   }, JSON.stringify(setup));
