@@ -75,7 +75,13 @@ type Member = 'text' | 'inline' | 'nested' | 'open';
 const NESTED_SCAN = 4096;
 /** How much white space after a piece of content is looked at, to the end of its line. */
 const TRAILING_SCAN = 256;
-/** How many neighbours a run may take on each side. */
+/**
+ * How many neighbours with no text (tags, entities, spaces) a run reaches
+ * across. Text joins text across a longer row of them only when the row is no
+ * longer than this, so a sentence of any length is one run; a longer row is
+ * split between the two sentences: the first takes its first neighbours, the
+ * second as many of the rest, up to this many.
+ */
 const MAX_JOINED = 200;
 /** How much of a text node is read to see whether it has text next to a neighbour. */
 const EDGE_SCAN = 256;
@@ -198,7 +204,19 @@ function stillBlank(row: Blank, nodes: NodeTable, text: TextLike): boolean {
   return true;
 }
 
-function runAt(node: SyntaxNode, nodes: NodeTable, text: TextLike): Run | Blank | undefined {
+/**
+ * The run that `node` is in, or for a neighbour with no text that is in none,
+ * the row it is in; a run that starts after `node` means that `node` is in
+ * none and the next run starts there. `skipBehind`: no run behind `node`
+ * reaches it.
+ */
+function runAt(
+  node: SyntaxNode,
+  nodes: NodeTable,
+  text: TextLike,
+  skipBehind = false,
+  known?: Run[],
+): Run | Blank | undefined {
   const rule = nodes[node.name];
   if (!rule) return undefined;
 
@@ -239,15 +257,26 @@ function runAt(node: SyntaxNode, nodes: NodeTable, text: TextLike): Run | Blank 
   }
   if (!memberKind(node, nodes, text)) return undefined;
 
-  let first = node;
-  for (
-    let i = 0, p = first.prevSibling;
-    i < MAX_JOINED && p && linked(p, first, nodes, text);
-    i++
-  ) {
-    first = p;
-    p = first.prevSibling;
+  if (holdsText(node, nodes, text)) return memberRun(node, nodes, text, known);
+
+  // A neighbour with no text: it is in the run of the text behind it if that
+  // run reaches it. Not looked for when the caller knows already that no run
+  // behind reaches it.
+  if (!skipBehind) {
+    let cur = node;
+    for (let count = 1; count <= MAX_JOINED; count++) {
+      const p = cur.prevSibling;
+      if (!p || !linked(p, cur, nodes, text)) break;
+      if (holdsText(p, nodes, text)) {
+        const run = memberRun(p, nodes, text, known);
+        if (run.last.from >= node.from) return run;
+        break;
+      }
+      cur = p;
+    }
   }
+  // Or in the run of the text ahead of it. That run may start after it: the
+  // caller then knows where the next run starts.
   let last = node;
   let ahead = 0;
   let ended = false;
@@ -257,27 +286,123 @@ function runAt(node: SyntaxNode, nodes: NodeTable, text: TextLike): Run | Blank 
       ended = true;
       break;
     }
+    if (holdsText(n, nodes, text)) return memberRun(n, nodes, text, known);
     last = n;
     ahead++;
   }
-  // A run needs text. Tags with only gaps between them are not a sentence.
+  // Content by itself is a run, even if it is only spaces. Tags with only
+  // gaps between them are not a sentence.
+  const p = node.prevSibling;
+  const alone =
+    nodes[node.name]?.kind === 'content' &&
+    ahead === 0 &&
+    ended &&
+    !(p && linked(p, node, nodes, text));
+  if (alone) return makeRun(node, node, nodes, text);
+  return { blank: true, last, ahead, ended };
+}
+
+/**
+ * Long runs already found in a tree. Finding one reads all of it, so a line
+ * that is one sentence of a million characters is read once for a tree, not
+ * on every redraw as it scrolls.
+ */
+const longRuns = new WeakMap<Tree, Run[]>();
+/** A run at least this long (in characters) is kept in `longRuns`. */
+const LONG_RUN = 20_000;
+
+/** The run of the node `at`, which holds text: from where it starts to where it ends. */
+function memberRun(at: SyntaxNode, nodes: NodeTable, text: TextLike, known?: Run[]): Run {
+  if (known) {
+    for (const run of known) {
+      if (run.nodes !== nodes || at.from < run.first.from || at.to > run.last.to) continue;
+      const parent = at.parent;
+      const runParent = run.first.parent;
+      if (parent && runParent && sameNode(parent, runParent)) return run;
+    }
+  }
+  const run = makeRun(runStart(at, nodes, text), runEnd(at, nodes, text), nodes, text);
+  if (known && run.last.to - run.first.from >= LONG_RUN) known.push(run);
+  return run;
+}
+
+function makeRun(first: SyntaxNode, last: SyntaxNode, nodes: NodeTable, text: TextLike): Run {
+  // The escapes of the first piece of content in the run.
   let escapes: RegExp | undefined;
-  let anyContent = false;
   for (let n: SyntaxNode | null = first; n; n = sameNode(n, last) ? null : n.nextSibling) {
     const r = nodes[n.name];
     if (r?.kind !== 'content') continue;
-    escapes ??= r.escapes;
-    anyContent ||= first === last || holdsText(n, nodes, text);
+    escapes = r.escapes;
+    break;
   }
-  if (!anyContent) return { blank: true, last, ahead, ended };
-
   // A node that is not closed yet takes everything after it; the run has only
   // its first line.
   let to = last.to;
-  if (last !== first && memberKind(last, nodes, text) === 'open') {
+  if (!sameNode(last, first) && memberKind(last, nodes, text) === 'open') {
     to = Math.min(to, lineEndAt(text, last.from));
   }
   return { from: first.from, to, first, last, escapes, nodes };
+}
+
+/**
+ * The first node of the run of `at`, which holds text. Text before it within
+ * reach joins it, however many times; past a row of more than `MAX_JOINED`
+ * neighbours with no text, the run takes the end of that row (see
+ * `MAX_JOINED`), so that every node gets the same run from wherever it is read.
+ */
+function runStart(at: SyntaxNode, nodes: NodeTable, text: TextLike): SyntaxNode {
+  let first = at;
+  for (;;) {
+    const row: SyntaxNode[] = [];
+    let cur = first;
+    let before: SyntaxNode | undefined;
+    while (row.length < 2 * MAX_JOINED) {
+      const p = cur.prevSibling;
+      if (!p || !linked(p, cur, nodes, text)) break;
+      if (holdsText(p, nodes, text)) {
+        before = p;
+        break;
+      }
+      row.push(p);
+      cur = p;
+    }
+    if (before && row.length <= MAX_JOINED) {
+      first = before;
+      continue;
+    }
+    // The row is split: the run before takes its first MAX_JOINED.
+    const reach = before
+      ? Math.min(MAX_JOINED, row.length - MAX_JOINED)
+      : Math.min(MAX_JOINED, row.length);
+    return reach > 0 ? (row[reach - 1] as SyntaxNode) : first;
+  }
+}
+
+/** The last node of the run of `at`, which holds text. */
+function runEnd(at: SyntaxNode, nodes: NodeTable, text: TextLike): SyntaxNode {
+  let last = at;
+  for (;;) {
+    let cur = last;
+    let reach = last;
+    let count = 0;
+    let after: SyntaxNode | undefined;
+    while (count <= MAX_JOINED) {
+      const n = cur.nextSibling;
+      if (!n || !linked(cur, n, nodes, text)) break;
+      if (holdsText(n, nodes, text)) {
+        after = n;
+        break;
+      }
+      count++;
+      cur = n;
+      if (count === MAX_JOINED) reach = n;
+    }
+    if (after) {
+      last = after;
+      continue;
+    }
+    return count > MAX_JOINED ? reach : cur;
+  }
 }
 
 /**
@@ -338,7 +463,13 @@ function collect(
       else walk(child);
     }
   };
-  for (let n: SyntaxNode | null = run.first; n; n = sameNode(n, run.last) ? null : n.nextSibling) {
+  // A run can be thousands of nodes long: start at the first one in range.
+  const start = run.first.from < from ? run.first.parent?.childAfter(from - 1) : run.first;
+  for (
+    let n: SyntaxNode | null = start ?? run.first;
+    n;
+    n = sameNode(n, run.last) ? null : n.nextSibling
+  ) {
     if (n.to < from) continue;
     if (n.from > to) break;
     const rule = nodes[n.name];
@@ -465,16 +596,24 @@ function eachRun(
 ): void {
   let doneUntil = -1;
   let stop = false;
+  let known = longRuns.get(tree);
+  if (!known) longRuns.set(tree, (known = []));
 
   // Walks the children of `parent` that reach `low` or beyond.
   const walk = (parent: SyntaxNode, nodes: NodeTable, low: number): void => {
     const start = Math.max(low, parent.from, from);
     // The row of neighbours with no text that the node before this one is in.
     let row: Blank | undefined;
+    // A run found ahead of the nodes that are in none: it starts at its first node.
+    let next: Run | undefined;
+    // True right after a run or a row: no run behind reaches the node.
+    let skipBehind = false;
     for (let node = parent.childAfter(start - 1); node && !stop; node = node.nextSibling) {
       if (node.from > to) break;
       const before = row;
       row = undefined;
+      const behind = skipBehind;
+      skipBehind = false;
       if (node.to <= doneUntil && node.from < doneUntil) continue;
       const rule = nodes[node.name];
       if (!rule || (rule.kind === 'syntax' && !rule.inline)) {
@@ -486,9 +625,23 @@ function eachRun(
         walk(node, rule.format.nodes, low);
         continue;
       }
-      // The next neighbour of a row that was read already: nothing to read again.
-      const inRow = before !== undefined && before.ahead > 0 && stillBlank(before, nodes, text);
-      const found = inRow ? before : runAt(node, nodes, text);
+      let found: Run | Blank | undefined;
+      if (next && node.from < next.first.from) {
+        found = undefined;
+        skipBehind = true;
+      } else if (next) {
+        found = next;
+        next = undefined;
+      } else {
+        // The next neighbour of a row that was read already: nothing to read again.
+        const inRow = before !== undefined && before.ahead > 0 && stillBlank(before, nodes, text);
+        found = inRow ? before : runAt(node, nodes, text, behind || before !== undefined, known);
+        if (found && !('blank' in found) && found.first.from > node.from) {
+          next = found;
+          found = undefined;
+          skipBehind = true;
+        }
+      }
       if (found && 'blank' in found) row = found;
       if (!found || 'blank' in found) {
         if (rule.kind === 'nested') walk(node, nodes, low);
@@ -508,6 +661,7 @@ function eachRun(
         walk(run.last, nodes, run.to);
       }
       node = run.last;
+      skipBehind = true;
     }
   };
   walk(tree.topNode, format.nodes, from);

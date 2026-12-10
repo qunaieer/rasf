@@ -544,6 +544,42 @@ describe('text sources and limits', () => {
     },
   );
 
+  // Issue #32: a sentence with hundreds of tags on one line stays one
+  // sentence, however long, and reads the same whatever part of it is on screen.
+  it.each([
+    ['tags', (i: number) => `نص ${String(i)} <b>كلمة</b> `],
+    // English first and Arabic later: the whole sentence reads as its start does.
+    [
+      'an English start',
+      (i: number) => (i < 300 ? `Text <i>${String(i)}</i> ` : `نص <i>${String(i)}</i> `),
+    ],
+  ])('a sentence with hundreds of %s on one line is one sentence', (_, piece) => {
+    const count = 600;
+    const body = Array.from({ length: count }, (_, i) => piece(i)).join('');
+    const source = `<r>${body}</r>`;
+    const tree = xml.parser?.parse(source);
+    const all = quickly(() => findRegions(xml, tree, source));
+    const content = all.filter((r) => r.kind === 'content');
+    expect(content).toHaveLength(1);
+    expect(content[0]).toMatchObject({ from: 3, to: 3 + body.length });
+    const direction = body.startsWith('Text') ? 'ltr' : 'rtl';
+    expect(content[0]?.direction).toBe(direction);
+    // Any part of the line, as the editor asks for what is on screen.
+    for (const at of [0.3, 0.5, 0.9]) {
+      const from = Math.floor(source.length * at);
+      const to = from + 300;
+      const part = quickly(() => findRegions(xml, tree, source, from, to));
+      const inPart = part.filter((r) => r.kind === 'content');
+      expect(inPart).toHaveLength(1);
+      expect(inPart[0]?.direction).toBe(direction);
+      // Units start and end at the same places as in the whole line (away
+      // from the two ends of the part, where an element is cut in two).
+      const units = (rs: readonly Region[]) =>
+        rs.filter((r) => r.kind === 'unit' && r.from >= from + 40 && r.to <= to - 40);
+      expect(units(part)).toEqual(units(all));
+    }
+  });
+
   it('a row of elements is a sentence only when text is within reach of them', () => {
     const row = (elements: number) => `<r>${'<br/>'.repeat(elements)}نص</r>`;
     const sentence = (source: string, from?: number, to?: number) =>
