@@ -1053,30 +1053,64 @@ export class RasfEditor {
   /**
    * How far the text is scrolled: the position at the top of what is visible
    * (with a fraction for a line that is partly out of sight), and whether the
-   * start or the end of the text is in view.
+   * start or the end of the text is in view. In pixels, measured as
+   * `heightAt` measures: the height at the top of what is visible, that
+   * height once scrolled to the end, and the height of what is visible.
    */
-  get scrollState(): { position: number; atStart: boolean; atEnd: boolean } {
+  get scrollState(): {
+    position: number;
+    atStart: boolean;
+    atEnd: boolean;
+    top: number;
+    end: number;
+    visible: number;
+  } {
     const view = this.#view;
     const scroller = view.scrollDOM;
     const top = scroller.getBoundingClientRect().top - view.documentTop;
-    const block = view.lineBlockAtHeight(Math.max(0, top));
-    const part = block.height > 0 ? Math.min(1, Math.max(0, (top - block.top) / block.height)) : 0;
+    const left = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
     return {
-      position: block.from + part * block.length,
+      position: this.positionAtHeight(top),
       atStart: scroller.scrollTop <= 1,
-      atEnd: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1,
+      atEnd: left <= 1,
+      top,
+      end: top + left,
+      visible: scroller.clientHeight,
     };
   }
 
-  /** Scrolls so that a position (a fraction moves inside its line) is at the top of what is visible. */
-  scrollToPosition(position: number): void {
+  /**
+   * How far down the text a position is drawn, in pixels from the top of the
+   * text. A line that wraps shares its height among its characters, so a
+   * fraction of a position is a fraction of the way down its line.
+   */
+  heightAt(position: number): number {
     const view = this.#view;
     const at = Math.min(view.state.doc.length, Math.max(0, position));
     const block = view.lineBlockAt(Math.floor(at));
     const part = block.length > 0 ? Math.min(1, (at - block.from) / block.length) : 0;
+    return block.top + part * block.height;
+  }
+
+  /** The position drawn at a height (`heightAt` the other way), with a fraction inside its line. */
+  positionAtHeight(height: number): number {
+    const block = this.#view.lineBlockAtHeight(Math.max(0, height));
+    const part =
+      block.height > 0 ? Math.min(1, Math.max(0, (height - block.top) / block.height)) : 0;
+    return block.from + part * block.length;
+  }
+
+  /** Scrolls so that a height, as `heightAt` measures it, is at the top of what is visible. */
+  scrollToHeight(height: number): void {
+    const view = this.#view;
     const scroller = view.scrollDOM;
     const top = scroller.getBoundingClientRect().top - view.documentTop;
-    scroller.scrollTop += block.top + part * block.height - top;
+    scroller.scrollTop += height - top;
+  }
+
+  /** Scrolls so that a position (a fraction moves inside its line) is at the top of what is visible. */
+  scrollToPosition(position: number): void {
+    this.scrollToHeight(this.heightAt(position));
   }
 
   // --- Inspection (for tests and the host) ---------------------------------

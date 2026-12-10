@@ -47,7 +47,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-041 | Validation: errors from the parser, Arabic warnings with fixes, marks without underline | Agreed; one warning added later |
 | D-042 | Pasted text: inserted as received; a quiet offer to clean it or fit it to the format | Agreed |
 | D-043 | Invisible characters: one switch, name tags or signs, a list, removal only on request | Agreed |
-| D-044 | Markdown preview: drawn from the editor's own parse tree, no HTML from the file, nothing fetched unless asked | Agreed; its look, its sides, its links and its pictures beside the file changed by D-065; its redraw pause and caret bar by D-089 |
+| D-044 | Markdown preview: drawn from the editor's own parse tree, no HTML from the file, nothing fetched unless asked | Agreed; its look, its sides, its links and its pictures beside the file changed by D-065; its redraw pause and caret bar by D-089; its scrolling together by D-097 |
 | D-045 | Five theme families, Rasf the default; a clear colour for every kind of token; colours a user can change; Geist Mono | Agreed; Desert replaced by Diriyah (D-068) |
 | D-046 | Settings is a sheet beside the file; theme tiles; a Colours part | Superseded by D-073 (a window in the middle; the colours inside Look); the theme tiles stand |
 | D-047 | Folding: collapse what is between brackets and tags, on screen only | Agreed |
@@ -100,6 +100,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-094 | The fonts of the device are a list to choose from | Agreed |
 | D-095 | The full guide opens the guide page of the site | Agreed |
 | D-096 | The last session opens straight to the file in front; a file not found keeps its tab | Agreed |
+| D-097 | The Markdown preview lines up row by row with the source, and the two ends meet | Agreed |
 
 ## D-001 Web technologies, TypeScript
 
@@ -1511,6 +1512,19 @@ D-066 read the files of the last session one after another and showed each as it
 **In the code:** `apps/web/src/app/session.ts` (`#reopenLast`, `load`); `placeWaiting`, `restored` and `#renderWaiting` in `apps/web/src/app/app.ts`; `Waiting` in `apps/web/src/app/doc.ts`; `session_files` in `apps/desktop/src-tauri/src/storage.rs`.
 
 **Why:** with many tabs the start flickered through all of them, and the more tabs, the longer it took before the file wanted was there. A file on a drive that is not connected yet is not gone: leaving it out lost it from the session.
+
+## D-097 The Markdown preview lines up row by row with the source, and the two ends meet
+
+The preview scrolled with the source (D-044) by lining up each block at the top level, and inside a block it guessed the place by the count of characters. In a long table or list, rows with long text in the source and short ones on the page (or the opposite) moved the two sides apart by several rows. At the end of the file the preview jumped to its own end, which has empty room below it, so its last part rose to the top while the source showed it at the bottom.
+
+- **Each row, item, paragraph, heading, quote, code block and front matter entry lines up with its own line** in the source, not only each block.
+- **Between two such places each side goes by its own height on the screen,** not by the count of characters. A line that wraps over many lines in the source counts for its height.
+- **Over the last screen of the source the preview moves a little further,** so the two reach their ends together, each with its last line at the bottom, with no jump. Scrolling the preview does the same the other way.
+- Heights are measured when needed, two places at a time, and never kept: pictures and wrapping change them.
+
+**In the code:** `#marksOf`, `#offsetOf`, `#positionOf`, `#followSource` and `#followPreview` in `apps/web/src/app/preview.ts`; `heightAt`, `positionAtHeight` and `scrollToHeight` on the editor in `packages/editor/src/editor.ts`.
+
+**Why:** a preview that drifts from the source cannot be read beside it; long tables are where Markdown files are hardest to read in the source.
 
 ## Milestones
 

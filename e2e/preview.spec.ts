@@ -560,6 +560,110 @@ test.describe('the two sides together', () => {
       .toBeLessThan(2);
   });
 
+  test('long tables and lists stay lined up row by row, and the two ends meet (D-097)', async ({
+    page,
+  }) => {
+    // Rows and items of very different lengths: the first rows wrap over many
+    // lines in the source and few on the page, the others take one line on
+    // both sides, so a guess by the count of characters drifts by many rows.
+    const rows = Array.from(
+      { length: 90 },
+      (_, index) =>
+        `| Row ${String(index + 1)} | ${index < 30 ? 'نص طويل في الخلية '.repeat(14) : 'قصير'} | ${index % 7 === 0 ? 'x' : 'عمود ثالث فيه كلام'} |`,
+    );
+    const items = Array.from(
+      { length: 60 },
+      (_, index) =>
+        `- Item ${String(index + 1)} ${index % 3 === 0 ? 'عنصر فيه كلام كثير '.repeat(12) : ''}`,
+    );
+    await preview(
+      page,
+      [
+        '# جدول',
+        '',
+        '| A | B | C |',
+        '|---|---|---|',
+        ...rows,
+        '',
+        '## قائمة',
+        '',
+        ...items,
+        '',
+      ].join('\n'),
+    );
+    /** The number of the first row or item that is in view in a pane. */
+    const first = (paneSelector: string, itemSelector: string) =>
+      page.evaluate(
+        ([paneAt, itemAt]) => {
+          const box = document.querySelector(paneAt as string)?.getBoundingClientRect();
+          if (!box) return -1;
+          for (const element of document.querySelectorAll(itemAt as string)) {
+            const found = /(?:Row|Item) (\d+)/.exec(element.textContent ?? '');
+            const rect = element.getBoundingClientRect();
+            if (found && rect.top >= box.top - 4 && rect.top < box.bottom) {
+              return Number(found[1]) + (/Item/.test(found[0]) ? 1000 : 0);
+            }
+          }
+          return -1;
+        },
+        [paneSelector, itemSelector] as const,
+      );
+    const inSource = () => first('.doc:not([hidden]) .cm-scroller', '.doc:not([hidden]) .cm-line');
+    const inPreview = () =>
+      first('.doc:not([hidden]) .preview-pane', '.doc:not([hidden]) .preview-page :is(tr, li)');
+    const source = await page.locator('.doc:not([hidden]) .cm-scroller').boundingBox();
+    if (!source) throw new Error('not drawn');
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    // Scroll the source step by step through the table and the list: the
+    // row or item at the top of the source is at the top of the preview.
+    const scrolled = () =>
+      page.evaluate(() => {
+        const scroller = document.querySelector('.doc:not([hidden]) .cm-scroller');
+        return scroller
+          ? {
+              top: scroller.scrollTop,
+              left: scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop,
+            }
+          : { top: 0, left: 0 };
+      });
+    let checked = 0;
+    for (let step = 0; step < 12; step++) {
+      const before = (await scrolled()).top;
+      await page.mouse.wheel(0, 900);
+      // The wheel is done once the source has moved and stopped.
+      await expect.poll(async () => (await scrolled()).top).toBeGreaterThan(before);
+      let now = -1;
+      await expect
+        .poll(async () => {
+          const last = now;
+          now = (await scrolled()).top;
+          return now === last;
+        })
+        .toBe(true);
+      // Not in the last screen, where the preview moves on to meet the end.
+      if ((await scrolled()).left < source.height) break;
+      const at = await inSource();
+      await expect.poll(async () => Math.abs((await inPreview()) - at)).toBeLessThanOrEqual(1);
+      checked++;
+    }
+    // The table and the list were both checked.
+    expect(checked).toBeGreaterThanOrEqual(6);
+    // At the end of the source the end of the page is at the bottom of the
+    // preview, as the last line of the source is at the bottom of the source.
+    await page.mouse.wheel(0, 1_000_000);
+    const gap = () =>
+      page.evaluate(() => {
+        const box = document
+          .querySelector('.doc:not([hidden]) .preview-pane')
+          ?.getBoundingClientRect();
+        const items = document.querySelectorAll('.doc:not([hidden]) .preview-page li');
+        const last = items[items.length - 1]?.getBoundingClientRect();
+        return box && last ? box.bottom - last.bottom : Infinity;
+      });
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    expect(await gap()).toBeLessThan(60);
+  });
+
   test('a click in the preview puts the caret at the matching place', async ({ page }) => {
     await preview(page, SAMPLE);
     const text = await getText(page);

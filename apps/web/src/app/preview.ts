@@ -27,6 +27,20 @@ interface Top {
   model: PreviewElement;
 }
 
+/** A place where the two sides line up: a position in the source, and a height on the page. */
+interface Mark {
+  readonly at: number;
+  /** Its height on the page, in pixels from its top, measured when asked for. */
+  readonly y: () => number;
+}
+
+/**
+ * What inside a block lines up with its own line in the source while
+ * scrolling (D-097): rows, items, paragraphs, headings, quotes, code, the
+ * entries of the front matter.
+ */
+const MARK_TAGS = 'tr, li, p, h1, h2, h3, h4, h5, h6, blockquote, pre, hr, .preview-front-entry';
+
 /** Above this many blocks, the browser lays out only the blocks near what is visible. */
 const LARGE = 1500;
 /** Room left above the block that is brought to the top, in pixels. */
@@ -720,27 +734,92 @@ export class Preview {
     });
   }
 
+  /**
+   * The places of a block at the top where the two sides line up exactly:
+   * its start, the start of each row, item, paragraph and heading inside
+   * it, and its end, each with its place in the source and its height on
+   * the page; then the start of the next block. Between two of them each
+   * side goes by its own height on the screen, so a row with long text in
+   * the source and a short one on the page (or the opposite) moves nothing
+   * after it (D-097). A height is measured only when asked for, and never
+   * kept: pictures and wrapping change the heights.
+   */
+  #marksOf(index: number): Mark[] {
+    const top = this.#tops[index];
+    if (!top) return [];
+    const { from, to } = top.model;
+    const element = top.element;
+    // Where the page's own top is on the screen, to measure inside the block from it.
+    let origin: number | undefined;
+    const measure = (item: HTMLElement) => (): number => {
+      origin ??= this.#page.getBoundingClientRect().top - this.#page.offsetTop;
+      return item.getBoundingClientRect().top - origin;
+    };
+    const marks: Mark[] = [{ at: from, y: () => element.offsetTop }];
+    const add = (at: number, y: () => number): void => {
+      const last = marks[marks.length - 1];
+      if (last && at > last.at) marks.push({ at, y });
+    };
+    for (const item of element.querySelectorAll<HTMLElement>(MARK_TAGS)) {
+      const place = this.#places.get(item);
+      if (place !== undefined && from + place < to) add(from + place, measure(item));
+    }
+    add(to, () => element.offsetTop + element.offsetHeight);
+    // Between two blocks: from the end of one to the start of the next.
+    const next = this.#tops[index + 1];
+    if (next) add(next.model.from, () => next.element.offsetTop);
+    return marks;
+  }
+
+  /** The marks of the block a place or a height is in; before the first block, from the very start. */
+  #marksAt(index: number): Mark[] {
+    const start: Mark = { at: 0, y: () => 0 };
+    if (index >= 0) return this.#marksOf(index);
+    const first = this.#marksOf(0)[0];
+    return first ? [start, first] : [start];
+  }
+
+  /**
+   * The two marks around a place: the last one not past it, and the next.
+   * `past` must turn true once and stay true along the marks.
+   */
+  #between(marks: readonly Mark[], past: (mark: Mark) => boolean): [Mark, Mark | undefined] {
+    let low = 1;
+    let high = marks.length - 1;
+    let found = 0;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      const mark = marks[middle];
+      if (mark && !past(mark)) {
+        found = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return [marks[found] ?? { at: 0, y: () => 0 }, marks[found + 1]];
+  }
+
   /** Where a place in the source is on the page, in pixels from its top. */
   #offsetOf(position: number): number {
-    const index = this.#indexAt(position);
-    const top = this.#tops[index];
-    if (!top) return 0;
-    const { from, to } = top.model;
-    const y = top.element.offsetTop;
-    const height = top.element.offsetHeight;
-    if (position <= to) return y + (height * (position - from)) / Math.max(1, to - from);
-    // Between two blocks: between the end of one and the start of the next.
-    const next = this.#tops[index + 1];
-    if (!next) return y + height;
-    const gap = Math.max(1, next.model.from - to);
-    return y + height + ((next.element.offsetTop - y - height) * (position - to)) / gap;
+    const marks = this.#marksAt(this.#indexAt(position));
+    const [a, b] = this.#between(marks, (mark) => mark.at > position);
+    const ay = a.y();
+    if (!b) return ay;
+    // The share of the way from one mark to the next, by the height of the source.
+    const editor = this.#editor;
+    const from = editor.heightAt(a.at);
+    const span = editor.heightAt(b.at) - from;
+    const share =
+      span > 0.5 ? (editor.heightAt(position) - from) / span : (position - a.at) / (b.at - a.at);
+    return ay + Math.max(0, b.y() - ay) * Math.min(1, Math.max(0, share));
   }
 
   /** The place in the source that is at a height of the page. */
   #positionOf(y: number): number {
     let low = 0;
     let high = this.#tops.length - 1;
-    let found = 0;
+    let found = -1;
     while (low <= high) {
       const middle = (low + high) >> 1;
       const top = this.#tops[middle];
@@ -751,36 +830,71 @@ export class Preview {
         high = middle - 1;
       }
     }
-    const top = this.#tops[found];
-    if (!top) return 0;
-    const { from, to } = top.model;
-    const start = top.element.offsetTop;
-    const height = Math.max(1, top.element.offsetHeight);
-    if (y <= start + height) return from + ((to - from) * Math.max(0, y - start)) / height;
-    const next = this.#tops[found + 1];
-    if (!next) return to;
-    const gap = Math.max(1, next.element.offsetTop - start - height);
-    return to + ((next.model.from - to) * (y - start - height)) / gap;
+    const [a, b] = this.#between(this.#marksAt(found), (mark) => mark.y() > y);
+    if (!b) return a.at;
+    const ay = a.y();
+    const share = Math.min(1, Math.max(0, (y - ay) / Math.max(1, b.y() - ay)));
+    // The same share of the way in the source, by its height.
+    const editor = this.#editor;
+    const from = editor.heightAt(a.at);
+    const span = editor.heightAt(b.at) - from;
+    if (span <= 0.5) return a.at + share * (b.at - a.at);
+    return Math.min(b.at, Math.max(a.at, editor.positionAtHeight(from + share * span)));
   }
 
-  /** The source was scrolled: the preview shows the same place. */
+  /**
+   * How far the preview scrolls to show the end of the page at the bottom,
+   * as the source shows its last line at the bottom once scrolled to its end.
+   */
+  #endOfPage(): number {
+    const last = this.#tops[this.#tops.length - 1];
+    if (!last) return 0;
+    const pane = this.element;
+    const bottom = last.element.offsetTop + last.element.offsetHeight + MARGIN;
+    return Math.max(0, Math.min(pane.scrollHeight - pane.clientHeight, bottom - pane.clientHeight));
+  }
+
+  /**
+   * The source was scrolled: the preview shows the same place at its top.
+   * Over the last screen of the source the preview moves a little further,
+   * so the two reach their ends together, each with its last line at the
+   * bottom, without a jump (D-097).
+   */
   #followSource(): void {
     if (this.#driver !== 'source' || this.element.offsetParent === null) return;
     const pane = this.element;
-    const { position, atStart, atEnd } = this.#editor.scrollState;
-    const target = atStart ? 0 : atEnd ? pane.scrollHeight : this.#offsetOf(position) - MARGIN;
+    const { position, atStart, top, end, visible } = this.#editor.scrollState;
+    let target = atStart ? 0 : this.#offsetOf(position) - MARGIN;
+    const stretch = Math.min(visible, end);
+    if (!atStart && stretch > 0) {
+      const share = Math.min(1, Math.max(0, (top - (end - stretch)) / stretch));
+      target += share * Math.max(0, this.#endOfPage() - target);
+    }
     if (Math.abs(pane.scrollTop - target) > 1) pane.scrollTop = target;
   }
 
-  /** The preview was scrolled: the source shows the same place. */
+  /** The preview was scrolled: the source shows the same place, and its end with the end of the page. */
   #followPreview(): void {
     if (this.#driver !== 'preview' || this.element.offsetParent === null) return;
     const pane = this.element;
-    if (pane.scrollTop <= 1) this.#editor.scrollToPosition(0);
-    else if (pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 1) {
-      this.#editor.scrollToPosition(this.#editor.length);
-    } else {
-      this.#editor.scrollToPosition(this.#positionOf(pane.scrollTop + MARGIN));
+    const editor = this.#editor;
+    const at = pane.scrollTop;
+    if (at <= 1) {
+      editor.scrollToPosition(0);
+      return;
     }
+    const { end } = editor.scrollState;
+    const last = this.#endOfPage();
+    if (at >= last - 1) {
+      editor.scrollToHeight(end);
+      return;
+    }
+    let height = editor.heightAt(this.#positionOf(at + MARGIN));
+    const stretch = Math.min(pane.clientHeight, last);
+    if (stretch > 0) {
+      const share = Math.min(1, Math.max(0, (at - (last - stretch)) / stretch));
+      height += share * Math.max(0, end - height);
+    }
+    editor.scrollToHeight(height);
   }
 }
