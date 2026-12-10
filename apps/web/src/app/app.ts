@@ -871,11 +871,7 @@ export class App {
     }
     // The keyboard goes to the text unless the user went somewhere else meanwhile.
     const focused = document.activeElement;
-    const free =
-      !focused ||
-      focused === document.body ||
-      focused === this.#tabElements.get(doc) ||
-      doc.element.contains(focused);
+    const free = !focused || focused === document.body || doc.element.contains(focused);
     this.#renderAll();
     if (free && this.page === 'none' && !doc.waiting) doc.editor.focus();
   }
@@ -1029,7 +1025,8 @@ export class App {
     this.#tabElements.get(doc)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     // A file of the last session is read as soon as it is in front.
     if (doc.waiting && !doc.waiting.missing) void this.session.load(doc);
-    if (doc.waiting) this.#tabElements.get(doc)?.focus();
+    // Its page has no text to type in: the keyboard goes there once it is read.
+    if (doc.waiting) (document.activeElement as HTMLElement | null)?.blur();
     else doc.editor.focus();
   }
 
@@ -2409,7 +2406,8 @@ export class App {
 
   #renderStatus(): void {
     const m = this.messages;
-    const doc = this.active;
+    // A file of the last session not read yet, or not found, has nothing to say here.
+    const doc = this.active?.waiting ? undefined : this.active;
     for (const element of [
       this.#statusFormat,
       this.#statusEncoding,
