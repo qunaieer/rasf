@@ -52,7 +52,7 @@ npm run dev            # the window in a browser
 npm run desktop:dev    # the desktop app
 ```
 
-Everything else, from the project layout to the tests: [docs/development.md](docs/development.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
+Everything else, from the project layout to the tests: [docs/development.md](docs/development.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md). Contributions in English or Arabic are welcome: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

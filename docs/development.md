@@ -1,6 +1,6 @@
 # Developing Rasf
 
-How to build and test Rasf from source. How a release is made: [releasing.md](releasing.md).
+How to build and test Rasf from source. How to contribute: [CONTRIBUTING.md](../CONTRIBUTING.md). How a release is made: [releasing.md](releasing.md).
 
 ## Project layout
 
