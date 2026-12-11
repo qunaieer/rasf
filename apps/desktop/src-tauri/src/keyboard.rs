@@ -4,18 +4,39 @@
 
 /// "ar" when the keyboard of the window in front is set to Arabic, "en"
 /// for any other language, None where the system cannot say.
+///
+/// The layout is read from the thread of the window that has the keyboard
+/// focus. In the app that is the web view's own window, run by another
+/// process, and Windows tells a new keyboard language (Alt+Shift) only to
+/// that thread: the thread of the main window kept its first layout, and the
+/// sign in the status bar stayed on English.
 #[cfg(windows)]
 pub fn keyboard_language() -> Option<&'static str> {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowThreadProcessId,
+        GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, GUITHREADINFO,
     };
-    // SAFETY: plain calls without pointers we own; a null window gives thread 0,
-    // which asks for the calling thread's layout.
+    // SAFETY: plain calls; the only pointer is to `info`, which lives here
+    // and has its size set, as GetGUIThreadInfo requires.
     let layout = unsafe {
         let window = GetForegroundWindow();
+        if window.is_null() {
+            return None;
+        }
         let thread = GetWindowThreadProcessId(window, std::ptr::null_mut());
-        GetKeyboardLayout(thread)
+        if thread == 0 {
+            return None;
+        }
+        let mut info = GUITHREADINFO {
+            cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
+            ..Default::default()
+        };
+        let focused = if GetGUIThreadInfo(thread, &mut info) != 0 && !info.hwndFocus.is_null() {
+            GetWindowThreadProcessId(info.hwndFocus, std::ptr::null_mut())
+        } else {
+            0
+        };
+        GetKeyboardLayout(if focused != 0 { focused } else { thread })
     };
     Some(language_of(layout as usize as u32))
 }

@@ -403,12 +403,26 @@ export class DesktopHost implements Host {
           })
           .catch(() => undefined);
       };
-      const timer = setInterval(check, 700);
+      // Windows says nothing when the language changes: it is asked often,
+      // and at once when the keys that change it (Alt+Shift, Win+Space,
+      // Ctrl+Shift) are let go, then once more a moment later, since Windows
+      // may switch only after the keys are up.
+      const timer = setInterval(check, 300);
+      const soon: ReturnType<typeof setTimeout>[] = [];
+      const released = (event: KeyboardEvent): void => {
+        if (!['Alt', 'Shift', 'Meta', 'Control', ' '].includes(event.key)) return;
+        check();
+        soon.push(setTimeout(check, 80), setTimeout(check, 250));
+        if (soon.length > 8) clearTimeout(soon.shift());
+      };
       window.addEventListener('focus', check);
+      window.addEventListener('keyup', released, true);
       check();
       return () => {
         clearInterval(timer);
+        for (const pending of soon) clearTimeout(pending);
         window.removeEventListener('focus', check);
+        window.removeEventListener('keyup', released, true);
       };
     },
   };
