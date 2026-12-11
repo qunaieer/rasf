@@ -1,6 +1,6 @@
 {
   "name": "rasf-workspace",
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0-beta.5",
   "private": true,
   "description": "A text editor that respects how Arabic works: edit in both directions without breaking the structure of your text.",
   "license": "MIT",
