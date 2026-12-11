@@ -242,6 +242,14 @@ export const baseLook: Extension = EditorView.theme({
     content: '"\\200F"',
   },
   '.cm-line.rasf-line-rtl:not(:has(> br:only-child))::after': { content: '"\\200F"' },
+  // The mark is looked up in a font that has it. In the editor's own fonts
+  // the browser of the Windows app (WebView2) searched the system for it,
+  // and a line that was empty then got its first letter was laid out with
+  // no width at all: the text was there but not drawn, until something made
+  // the line be laid out again. The mark has no width, so its font changes
+  // nothing on screen; with no height of its own it leaves the line as tall
+  // as before.
+  '.cm-line::after': { fontFamily: '"Segoe UI", Arial', lineHeight: '0' },
   // A selection of several pieces has one caret: the main one. (Written as
   // the editor writes its own rule for a focused caret, or that one wins.)
   '&.cm-focused > .cm-scroller > .cm-cursorLayer .cm-cursor-secondary': { display: 'none' },

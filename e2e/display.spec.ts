@@ -136,3 +136,31 @@ test('the interface language and the theme do not touch the document', async ({ 
   expect(after).toEqual(before);
   expect(await page.evaluate(() => window.rasf.editor.status.unsaved)).toBe(false);
 });
+
+test('the mark after each line has a font of its own and no height', async ({ page }) => {
+  // The browser of the Windows app drew a line typed into an empty line with
+  // no width when it had to search the system for a font for this mark.
+  await openPage(page);
+  await setText(page, 'سطر عربي\n\nEnglish line\n', 'a.md');
+  const lines = await page.evaluate(() =>
+    [...document.querySelectorAll('.cm-content > .cm-line')].map((line) => {
+      const after = getComputedStyle(line, '::after');
+      return {
+        content: after.content,
+        font: after.fontFamily,
+        lineHeight: after.lineHeight,
+        height: line.getBoundingClientRect().height,
+      };
+    }),
+  );
+  const [arabic, empty, english] = lines;
+  expect(arabic?.content).toBe('"‏"');
+  expect(english?.content).toBe('"‎"');
+  for (const line of [arabic, english]) {
+    expect(line?.font).toContain('Segoe UI');
+    expect(line?.lineHeight).toBe('0px');
+  }
+  // An empty line and a line of text are as tall as each other.
+  expect(Math.abs((arabic?.height ?? 0) - (empty?.height ?? -1))).toBeLessThan(0.5);
+  expect(Math.abs((english?.height ?? 0) - (empty?.height ?? -1))).toBeLessThan(0.5);
+});
