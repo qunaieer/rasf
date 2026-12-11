@@ -121,7 +121,7 @@ import { selectedPieces, sweepSelection } from './selection.ts';
 import { caretLineMarks } from './selection-layer.ts';
 import { pairingEnabled } from './pairing.ts';
 import { typedDigitsWanted } from './digits.ts';
-import { keyboardSeen, typing, typingLanguage } from './typing.ts';
+import { keyboardSeen, typedLanguage, typing, typingLanguage } from './typing.ts';
 import type { FlagNote, MarkRange } from './types.ts';
 import {
   DEFAULT_THEME_CHOICE,
@@ -834,6 +834,15 @@ export class RasfEditor {
     if (language === this.#typingLanguage) return;
     this.#typingLanguage = language;
     this.#view.dispatch({ effects: this.#typing.reconfigure(typingLanguage.of(language)) });
+  }
+
+  /**
+   * The language the next typed letter will be in, as far as it is known:
+   * the typing switch, the word at the caret, or else the system's keyboard
+   * (D-060). Undefined while nothing of this is known.
+   */
+  get typedLanguage(): KeyLanguage | undefined {
+    return typedLanguage(this.#view);
   }
 
   /** Tells the editor the language of the system's keyboard, when the host knows it. */

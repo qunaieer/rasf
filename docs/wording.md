@@ -75,8 +75,8 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `errorsCount` | Errors: {count} | أخطاء: {count} |
 | `position` | Ln {line}, Col {column} | السطر {line}، العمود {column} |
 | `directionNow` | Direction: {mode} | الاتجاه: {mode} |
-| `keyboardArabic` | Keyboard: Arabic | لوحة المفاتيح: العربية |
-| `keyboardEnglish` | Keyboard: English | لوحة المفاتيح: الإنجليزية |
+| `keyboardArabic` | Typing gives Arabic | الكتابة بالعربية |
+| `keyboardEnglish` | Typing gives English | الكتابة بالإنجليزية |
 | `keyboardSignArabic` | ع | ع |
 | `keyboardSignEnglish` | EN | EN |
 | `changedOutside` | This file was changed by another program. | غيّر برنامج آخر هذا الملف. |

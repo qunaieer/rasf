@@ -327,18 +327,38 @@ test.describe('closing the window', () => {
 });
 
 test.describe('the window', () => {
-  test('the keyboard language comes from the system before any key is typed', async ({ page }) => {
+  test('the sign shows the language typing gives: the word at the caret, else the system (D-098)', async ({
+    page,
+  }) => {
     await installFakeHost(page);
     await openWithFakeHost(page);
     await page.keyboard.press('Control+n');
     const sign = page.locator('#status-keyboard');
+    // Where the caret touches no word, the keyboard of the system, before any key.
     await page.evaluate(() => window.fake.setKeyboard('ar'));
     await expect(sign).toHaveText('ع');
-    // A typed Latin letter does not overrule the system.
-    await page.keyboard.type('a');
-    await expect(sign).toHaveText('ع');
-    await page.evaluate(() => window.fake.setKeyboard('en'));
+    // In an English word, English is typed, whatever the system's keyboard is.
+    await page.keyboard.insertText('word');
     await expect(sign).toHaveText('EN');
+    await expect(sign).toHaveAttribute('aria-label', 'Typing gives English');
+    await page.keyboard.press('Enter');
+    await expect(sign).toHaveText('ع');
+    // In an Arabic word, Arabic, also when the system's keyboard goes to English.
+    await page.keyboard.insertText('كلمة');
+    // (Moved there, not just typed: a change of the keyboard right after
+    // typing is the writer's own choice and wins, D-060.)
+    await page.evaluate(() => window.rasf.editor.select(window.rasf.editor.text.length - 1));
+    await page.evaluate(() => window.fake.setKeyboard('en'));
+    await expect(sign).toHaveText('ع');
+    // The caret back in the English word.
+    await page.evaluate(() => window.rasf.editor.select(2));
+    await expect(sign).toHaveText('EN');
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await expect(sign).toHaveText('EN');
+    // The switch on Arabic: Arabic everywhere.
+    await page.evaluate(() => window.rasf.app.settings.set({ typingLanguage: 'arabic' }));
+    await expect(sign).toHaveText('ع');
   });
 
   test('the maximise button says Restore while the window is maximised', async ({ page }) => {

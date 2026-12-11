@@ -63,7 +63,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-057 | In Arabic text the sign of a number is drawn on its right | Agreed |
 | D-058 | Home, End and a click beside the text go to the two ends of the line on screen | Agreed; which end Home takes on a moved line changed by D-063 |
 | D-059 | A setting for what decides the side of a line in Auto | Agreed |
-| D-060 | A switch for the language that typing gives; the flag on the caret shows it | Agreed; its look in the strip changed by D-067; beside a sign or a digit changed by D-072 |
+| D-060 | A switch for the language that typing gives; the flag on the caret shows it | Agreed; its look in the strip changed by D-067; beside a sign or a digit changed by D-072; "the mark in the status bar says what Windows is set to" superseded by D-098 |
 | D-061 | In the reading order a Latin name is not an English word | Agreed |
 | D-062 | An element on one line is one unit, drawn as it is written; a tag is always a unit by itself; XML in Right is moved, not mirrored | Agreed |
 | D-063 | Home is the edge on the side a line starts from, End the other edge; pressed again they go on to the whole line | Agreed |
@@ -101,6 +101,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-095 | The full guide opens the guide page of the site | Agreed |
 | D-096 | The last session opens straight to the file in front; a file not found keeps its tab | Agreed |
 | D-097 | The Markdown preview lines up row by row with the source, and the two ends meet | Agreed |
+| D-098 | The sign in the status bar shows the language typing gives | Agreed |
 
 ## D-001 Web technologies, TypeScript
 
@@ -958,7 +959,7 @@ Changes the flag of D-034.
 - **A key is written anew only when the keyboard is plainly in the other language:** it gave what the other language's keyboard has at that place, or a letter of the other language. A keyboard already in the wanted language is never overruled, whatever its layout (a French or a Persian one keeps its own letters).
 - **Never touched:** digits, the space, Enter and every key that writes the same in both; shortcuts with Ctrl, Alt or the Windows key; text from an input method, a dead key or the touch keyboard; a paste.
 - **What the editor writes for a key is typing:** the digits switch (D-055), the pairing of brackets and quotes (D-033), a selection of several pieces (D-053) and undo treat it as a typed character.
-- **The language of the keyboard in Windows is never changed.** The mark of it in the status bar still says what Windows is set to.
+- **The language of the keyboard in Windows is never changed.** The mark of it in the status bar still says what Windows is set to. (Superseded by D-098: the mark shows the language typing gives.)
 
 **The flag on the caret** now points the way of the language that the next letter will be in: left for Arabic, right for English. That is the switch when it is on Arabic or on English; by the caret, the word the caret touches, or else the keyboard as last seen (in a pressed key, or as the desktop program reports it). Only when nothing of this is known yet (no word at the caret and no key pressed since the window opened) it falls back on the text at the caret, as in D-034.
 
@@ -1525,6 +1526,19 @@ The preview scrolled with the source (D-044) by lining up each block at the top 
 **In the code:** `#marksOf`, `#offsetOf`, `#positionOf`, `#followSource` and `#followPreview` in `apps/web/src/app/preview.ts`; `heightAt`, `positionAtHeight` and `scrollToHeight` on the editor in `packages/editor/src/editor.ts`.
 
 **Why:** a preview that drifts from the source cannot be read beside it; long tables are where Markdown files are hardest to read in the source.
+
+## D-098 The sign in the status bar shows the language typing gives
+
+D-060 kept the sign in the status bar (`ع` or `EN`) on the language Windows is set to, while the flag on the caret showed the language that will be written. In "by the place of the caret" the two differ inside a word of the other language, and the sign said English while Arabic was being written. Supersedes that line of D-060; the rest of it stands.
+
+- **The sign shows the language the next typed letter will be in,** the same as the flag on the caret: the switch when it is on Arabic or on English; by the place of the caret, the word the caret touches (or the words around a sign or a digit, D-072); elsewhere the keyboard of the system, as Windows reports it or as the last letter typed shows it.
+- **It changes as the caret moves** and as the text at the caret changes. After the writer changes the keyboard by hand while typing (D-060), it follows the keyboard, as typing does.
+- **Its name for screen readers** says so: "Typing gives Arabic", "Typing gives English".
+- The language Windows is set to is still shown by Windows itself, in the taskbar.
+
+**In the code:** `#renderKeyboard` in `apps/web/src/app/app.ts`; `typedLanguage` on the editor (`packages/editor/src/editor.ts`, from `typing.ts`).
+
+**Why:** the sign answers the question the writer has before pressing a key: in which language will this come out. With the switch on "by the place of the caret" that is not the language of the keyboard.
 
 ## Milestones
 

@@ -1423,10 +1423,16 @@ export class App {
       doc.position = position;
       if (doc !== this.active) return;
       this.#renderPosition();
+      // The word at the caret decides the language typing gives.
+      this.#renderKeyboard();
       this.#inspector.selectionChanged();
     });
     editor.onTextChange(() => {
-      if (doc === this.active) this.#find.refresh();
+      if (doc === this.active) {
+        this.#find.refresh();
+        // A letter deleted ahead of the caret changes the word it touches.
+        this.#renderKeyboard();
+      }
       // Counting reads the whole text: after a pause, and a longer one for
       // a large file (0.1 s per megabyte, at most 2 s more), as for flags.
       clearTimeout(doc.marksTimer);
@@ -2468,12 +2474,19 @@ export class App {
     this.#statusPosition.textContent = doc ? fill(this.messages.position, doc.position) : '';
   }
 
+  /**
+   * The sign in the status bar: the language the next typed letter will be
+   * in (D-098), as the flag on the caret shows it. By the place of the caret
+   * that is the word the caret touches; elsewhere the keyboard of the system.
+   */
   #renderKeyboard(): void {
     const m = this.messages;
-    this.#statusKeyboard.hidden = this.keyboard === undefined;
+    const doc = this.active?.waiting ? undefined : this.active;
+    const language = doc?.editor.typedLanguage ?? this.keyboard;
+    this.#statusKeyboard.hidden = language === undefined;
     this.#statusKeyboard.textContent =
-      this.keyboard === 'ar' ? m.keyboardSignArabic : m.keyboardSignEnglish;
-    const label = this.keyboard === 'ar' ? m.keyboardArabic : m.keyboardEnglish;
+      language === 'ar' ? m.keyboardSignArabic : m.keyboardSignEnglish;
+    const label = language === 'ar' ? m.keyboardArabic : m.keyboardEnglish;
     this.#statusKeyboard.title = label;
     this.#statusKeyboard.setAttribute('aria-label', label);
   }

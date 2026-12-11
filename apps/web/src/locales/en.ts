@@ -88,8 +88,8 @@ export const en = {
   errorsCount: 'Errors: {count}',
   position: 'Ln {line}, Col {column}',
   directionNow: 'Direction: {mode}',
-  keyboardArabic: 'Keyboard: Arabic',
-  keyboardEnglish: 'Keyboard: English',
+  keyboardArabic: 'Typing gives Arabic',
+  keyboardEnglish: 'Typing gives English',
   // The sign itself, as on the Windows taskbar. The same in every language.
   keyboardSignArabic: 'ع',
   keyboardSignEnglish: 'EN',

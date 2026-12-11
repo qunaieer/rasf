@@ -322,19 +322,23 @@ test.describe('the status bar', () => {
     await expect(page.locator('#inspector')).toBeHidden();
   });
 
-  test('shows the language of the keyboard once a letter is typed', async ({ page }) => {
+  test('shows the language typing gives: the word at the caret, else the last letter typed (D-098)', async ({
+    page,
+  }) => {
     await openSamples(page, 'extra/letters.txt');
     const sign = page.locator('#status-keyboard');
-    await expect(sign).toBeHidden();
+    // The caret at an Arabic word: Arabic is typed there.
     await select(page, 0);
-    await page.keyboard.type('ب');
     await expect(sign).toHaveText('ع');
-    await expect(sign).toHaveAttribute('aria-label', 'Keyboard: Arabic');
+    await expect(sign).toHaveAttribute('aria-label', 'Typing gives Arabic');
+    // An empty line, and no letter typed yet: nothing is known.
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await expect(sign).toBeHidden();
     await page.keyboard.type('a');
     await expect(sign).toHaveText('EN');
-    // A digit or a shortcut says nothing about the language.
-    await page.keyboard.type('5');
-    await page.keyboard.press('Control+a');
+    // A space or a digit says nothing new: the last letter typed stands.
+    await page.keyboard.type(' 5');
     await expect(sign).toHaveText('EN');
   });
 });

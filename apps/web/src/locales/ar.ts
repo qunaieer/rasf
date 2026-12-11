@@ -86,8 +86,8 @@ export const ar: Messages = {
   errorsCount: 'أخطاء: {count}',
   position: 'السطر {line}، العمود {column}',
   directionNow: 'الاتجاه: {mode}',
-  keyboardArabic: 'لوحة المفاتيح: العربية',
-  keyboardEnglish: 'لوحة المفاتيح: الإنجليزية',
+  keyboardArabic: 'الكتابة بالعربية',
+  keyboardEnglish: 'الكتابة بالإنجليزية',
   keyboardSignArabic: 'ع',
   keyboardSignEnglish: 'EN',
 
