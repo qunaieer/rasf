@@ -663,6 +663,7 @@ test.describe('the settings page', () => {
       'EN',
       'Auto',
       'ع',
+      'System',
     ]);
     await expect(page.locator('#set-typedDigits [role="radio"]')).toHaveText([
       '123',

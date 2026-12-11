@@ -132,6 +132,6 @@ describe('retypedKey', () => {
 
 describe('TYPING_LANGUAGES', () => {
   it('lists the choices with English on the left and Arabic on the right', () => {
-    expect(TYPING_LANGUAGES).toEqual(['english', 'caret', 'arabic']);
+    expect(TYPING_LANGUAGES).toEqual(['english', 'caret', 'arabic', 'system']);
   });
 });

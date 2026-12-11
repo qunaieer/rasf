@@ -81,6 +81,8 @@ function decided(view: EditorView): KeyLanguage | undefined {
   const setting = view.state.facet(typingLanguage);
   if (setting === 'arabic') return 'ar';
   if (setting === 'english') return 'en';
+  // The system's keyboard decides every letter (D-099).
+  if (setting === 'system') return undefined;
   if (view.state.field(keyboardField, false)?.follow) return undefined;
   const { from, to } = view.state.selection.main;
   const line = view.state.doc.lineAt(from);

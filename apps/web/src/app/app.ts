@@ -212,12 +212,13 @@ const MODES: readonly DirectionMode[] = ['left', 'auto', 'right'];
 /** The digits switch: Western on the left, the keyboard's own in the middle, Arabic-Indic on the right. */
 const DIGITS: readonly TypedDigits[] = ['western', 'keyboard', 'arabic'];
 /** The typing-language switch: English on the left, by the caret in the middle, Arabic on the right. */
-const LANGUAGES: readonly TypingLanguage[] = ['english', 'caret', 'arabic'];
+const LANGUAGES: readonly TypingLanguage[] = ['english', 'caret', 'arabic', 'system'];
 /** What the two outer choices show; the middle one reads "Auto" in all three switches. */
 const LANGUAGE_FACES: Record<TypingLanguage, string | undefined> = {
   english: 'EN',
   caret: undefined,
   arabic: 'ع',
+  system: undefined,
 };
 const DIGIT_FACES: Record<TypedDigits, string | undefined> = {
   western: '123',
@@ -1836,7 +1837,8 @@ export class App {
     this.#typing.setAttribute('aria-label', m.typing);
     for (const button of this.#typing.querySelectorAll('button')) {
       const language = button.dataset['typing'] as TypingLanguage;
-      button.textContent = LANGUAGE_FACES[language] ?? m.auto;
+      button.textContent =
+        LANGUAGE_FACES[language] ?? (language === 'system' ? m.typingSystem : m.auto);
       button.title = m.typingHint[language];
       button.setAttribute('aria-label', m.typingHint[language]);
     }
@@ -2331,7 +2333,7 @@ export class App {
     const m = this.messages;
     const said: Record<SwitchId, [string, string]> = {
       direction: [m.direction, m[mode]],
-      typing: [m.typing, LANGUAGE_FACES[typing] ?? m.auto],
+      typing: [m.typing, LANGUAGE_FACES[typing] ?? (typing === 'system' ? m.typingSystem : m.auto)],
       digits: [m.digits, DIGIT_FACES[digits] ?? m.auto],
     };
     for (const id of SWITCHES) {

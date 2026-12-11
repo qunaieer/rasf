@@ -14,21 +14,20 @@ const folded = (page: Page): Promise<string[]> =>
     ),
   );
 
-test('three groups of the same build: a sign, three choices, the middle one Auto', async ({
-  page,
-}) => {
+test('three groups of the same build: a sign, the choices, Auto second', async ({ page }) => {
   await openPage(page);
   await setText(page, '{"a": "نص"}', 'a.json');
   for (const id of SWITCHES) {
     const group = page.locator(`.seg[data-switch="${id}"]`);
     await expect(group.locator('> .seg-sign svg')).toBeVisible();
-    await expect(group.locator(`#${id} button[role="radio"]`)).toHaveCount(3);
+    // Typing has a fourth choice, the system's keyboard (D-099).
+    await expect(group.locator(`#${id} button[role="radio"]`)).toHaveCount(id === 'typing' ? 4 : 3);
     await expect(group.locator(`#${id} button`).nth(1)).toHaveText('Auto');
     // The sign says what the group is about.
     expect(await group.locator('> .seg-sign').getAttribute('title')).toBeTruthy();
   }
   await expect(page.locator('#direction button')).toHaveText(['Left', 'Auto', 'Right']);
-  await expect(page.locator('#typing button')).toHaveText(['EN', 'Auto', 'ع']);
+  await expect(page.locator('#typing button')).toHaveText(['EN', 'Auto', 'ع', 'System']);
   await expect(page.locator('#digits button')).toHaveText(['123', 'Auto', '١٢٣']);
   // One size for every choice and for every sign.
   const sizes = await page.evaluate(() => ({
@@ -69,10 +68,8 @@ test('the choice made stands on a lighter ground, with no line under it', async 
     });
     // The chosen one has a ground of its own; the others have none.
     expect(look.chosen.fill).not.toBe('rgba(0, 0, 0, 0)');
-    expect(look.others.map((other) => other.fill)).toEqual([
-      'rgba(0, 0, 0, 0)',
-      'rgba(0, 0, 0, 0)',
-    ]);
+    expect(look.others.length).toBeGreaterThanOrEqual(2);
+    for (const other of look.others) expect(other.fill).toBe('rgba(0, 0, 0, 0)');
     // Its text is stronger than theirs.
     expect(look.chosen.colour).not.toBe(look.others[0]?.colour);
     // No line under any of them.
@@ -90,7 +87,7 @@ test('in Arabic the middle choice reads تلقائي and the choices keep their 
   await setText(page, '{"a": "نص"}', 'a.json');
   await page.evaluate(() => window.rasf.setLanguage('ar'));
   await expect(page.locator('#direction button')).toHaveText(['يسار', 'تلقائي', 'يمين']);
-  await expect(page.locator('#typing button')).toHaveText(['EN', 'تلقائي', 'ع']);
+  await expect(page.locator('#typing button')).toHaveText(['EN', 'تلقائي', 'ع', 'النظام']);
   await expect(page.locator('#digits button')).toHaveText(['123', 'تلقائي', '١٢٣']);
   // Left is on the left and Right on the right, whatever the interface language.
   const xs = await page

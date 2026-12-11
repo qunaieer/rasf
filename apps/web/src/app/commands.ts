@@ -258,6 +258,13 @@ export function buildCommands(app: App, messages: Messages, withSamples: boolean
       run: () => app.setTypingLanguage('english'),
     },
     {
+      id: 'typing.system',
+      group: 'direction',
+      title: c.typingSystem,
+      enabled: app.settings.value.typingLanguage !== 'system',
+      run: () => app.setTypingLanguage('system'),
+    },
+    {
       id: 'digits.western',
       group: 'direction',
       title: c.digitsWestern,

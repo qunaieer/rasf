@@ -1,5 +1,6 @@
 // The switch for the language that typing gives (decision D-060):
-// English, by the place of the caret, Arabic. Chromium only (decision D-028).
+// English, by the place of the caret, Arabic, the system (D-099). Chromium
+// only (decision D-028).
 //
 // The keyboard of the tests is a US one: a pressed key says so in its event.
 // A keyboard that Windows has set to Arabic is played by a key event that
@@ -8,7 +9,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getText, openPage, select, setText } from './support.ts';
 
-type Language = 'english' | 'caret' | 'arabic';
+type Language = 'english' | 'caret' | 'arabic' | 'system';
 
 const choose = (page: Page, language: Language) =>
   page.locator(`#typing [data-typing="${language}"]`).click();
@@ -296,5 +297,36 @@ test('the switch is in the strip between the direction switch and the digits swi
   await expect(page.locator('#typing [data-typing="english"]')).toHaveAttribute(
     'aria-label',
     /English/,
+  );
+});
+
+test('System: the keyboard decides every letter, and the sign says which (D-099)', async ({
+  page,
+}) => {
+  await openPage(page);
+  await setText(page, 'مرحبا world', 'a.txt');
+  // The fourth choice, after Arabic.
+  const left = (selector: string) =>
+    page.locator(selector).evaluate((element) => element.getBoundingClientRect().left);
+  expect(await left('#typing [data-typing="system"]')).toBeGreaterThan(
+    await left('#typing [data-typing="arabic"]'),
+  );
+  // Chosen from the command box.
+  await page.keyboard.press('Control+Shift+p');
+  await page.locator('#command-list [data-command="typing.system"]').click();
+  expect(await chosen(page)).toBe('system');
+  await expect(page.locator('#typing [data-typing="system"]')).toHaveText('System');
+  // Inside the Arabic word, on a keyboard set to English: English is written.
+  await select(page, 3);
+  await page.keyboard.press('KeyA');
+  expect(await getText(page)).toBe('مرحaبا world');
+  await expect(page.locator('#status-keyboard')).toHaveText('EN');
+  // Inside the English word, on a keyboard set to Arabic: left to the keyboard.
+  await select(page, 10);
+  expect(await arabicKey(page, 'KeyS', 'س')).toBe(false);
+  await expect(page.locator('#status-keyboard')).toHaveText('ع');
+  // Kept as a setting.
+  expect(await page.evaluate(() => window.rasf.app.settings.value['typingLanguage'])).toBe(
+    'system',
   );
 });

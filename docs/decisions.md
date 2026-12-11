@@ -63,14 +63,14 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-057 | In Arabic text the sign of a number is drawn on its right | Agreed |
 | D-058 | Home, End and a click beside the text go to the two ends of the line on screen | Agreed; which end Home takes on a moved line changed by D-063 |
 | D-059 | A setting for what decides the side of a line in Auto | Agreed |
-| D-060 | A switch for the language that typing gives; the flag on the caret shows it | Agreed; its look in the strip changed by D-067; beside a sign or a digit changed by D-072; "the mark in the status bar says what Windows is set to" superseded by D-098 |
+| D-060 | A switch for the language that typing gives; the flag on the caret shows it | Agreed; its look in the strip changed by D-067; beside a sign or a digit changed by D-072; "the mark in the status bar says what Windows is set to" superseded by D-098; a fourth choice, System, by D-099 |
 | D-061 | In the reading order a Latin name is not an English word | Agreed |
 | D-062 | An element on one line is one unit, drawn as it is written; a tag is always a unit by itself; XML in Right is moved, not mirrored | Agreed |
 | D-063 | Home is the edge on the side a line starts from, End the other edge; pressed again they go on to the whole line | Agreed |
 | D-064 | Markdown: the marker of a line follows the side; code and the front matter go to the right in Right; no option for list items; a space at the end of a line stays in its text | Agreed |
 | D-065 | Markdown preview: three looks, the side for everything, links that open, pictures beside the file | Agreed |
 | D-066 | The desktop window opens with the files of the last session | Agreed; "a file that is no longer there is left out" and the order of reading superseded by D-096 |
-| D-067 | The strip's three switches are three groups of the same build, each with its sign; they fold in a narrow window | Agreed |
+| D-067 | The strip's three switches are three groups of the same build, each with its sign; they fold in a narrow window | Agreed; the typing group has a fourth choice by D-099 |
 | D-068 | The Diriyah theme (the mud houses of Najd, with their white crowns under the strip) takes the place of Desert | Agreed; the colour of its wall and the size of its crowns changed by D-070 |
 | D-069 | The Fields view for JSON, YAML and XML: every value is a box in its place, and typing happens inside a box only | Agreed |
 | D-070 | Diriyah: a deeper wall, crowns twice the size, and the texture of mud plaster on the frame | Agreed |
@@ -102,6 +102,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-096 | The last session opens straight to the file in front; a file not found keeps its tab | Agreed |
 | D-097 | The Markdown preview lines up row by row with the source, and the two ends meet | Agreed |
 | D-098 | The sign in the status bar shows the language typing gives | Agreed |
+| D-099 | A fourth choice for the language typing gives: the system's keyboard | Agreed |
 
 ## D-001 Web technologies, TypeScript
 
@@ -1539,6 +1540,18 @@ D-060 kept the sign in the status bar (`ع` or `EN`) on the language Windows is 
 **In the code:** `#renderKeyboard` in `apps/web/src/app/app.ts`; `typedLanguage` on the editor (`packages/editor/src/editor.ts`, from `typing.ts`).
 
 **Why:** the sign answers the question the writer has before pressing a key: in which language will this come out. With the switch on "by the place of the caret" that is not the language of the keyboard.
+
+## D-099 A fourth choice for the language typing gives: the system's keyboard
+
+The switch of D-060 had three choices: English, by the place of the caret, Arabic. A writer who wants the keyboard of the system to decide every letter, as in other programs, and to change it with Alt+Shift, had none. Completes D-060.
+
+- **`System` (`النظام`)** is the fourth choice, after Arabic, in the strip (chosen from three pictures: a fourth word; the group's keyboard sign as the choice; the choice in Settings only), in Settings (Editing) and in the command box.
+- **With it no key is written anew:** what the keyboard gives is written. The flag on the caret and the sign in the status bar (D-098) show the keyboard's language.
+- The typing group of the strip has four choices; the two others keep three, with Auto second in all three (D-067).
+
+**In the code:** `TypingLanguage` and `TYPING_LANGUAGES` in `packages/core/src/typing.ts`; `decided` in `packages/editor/src/typing.ts`.
+
+**Why:** the editor's help with the language should be a choice, not a rule: some writers switch the keyboard themselves and want nothing changed.
 
 ## Milestones
 

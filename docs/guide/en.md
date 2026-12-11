@@ -96,7 +96,7 @@ Direction, colour and wrapping are **on the screen only**.
 
 ## Typing language and digits
 
-- **Typing language:** in Auto, a key types the language of the word the caret is in, so you need not switch the keyboard each time. You can also fix it in the strip: **EN** or **ع**. A small flag on the caret shows the language of the next letter.
+- **Typing language:** in Auto, a key types the language of the word the caret is in, so you need not switch the keyboard each time. You can also fix it in the strip: **EN** or **ع**, or choose **System** to let the keyboard decide every letter, as in other programs. A small flag on the caret, and the sign in the status bar, show the language of the next letter.
 - **Digits:** one click in the strip chooses what you type: **123** or **١٢٣**, whatever the keyboard gives.
 - **Home and End** go to the ends of the line as you see it.
 

@@ -212,7 +212,7 @@ export function readSettings(raw: unknown): Settings {
     typedDigits: oneOf(r['typedDigits'], DIGITS, d.typedDigits),
     typingLanguage: oneOf(
       r['typingLanguage'],
-      ['caret', 'arabic', 'english'] as const,
+      ['caret', 'arabic', 'english', 'system'] as const,
       d.typingLanguage,
     ),
     caretFlag: flag(r['caretFlag'], d.caretFlag),

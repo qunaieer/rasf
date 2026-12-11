@@ -9,16 +9,18 @@
 //     that word; beside a sign or a digit between two words of one language,
 //     that language (decision D-072); elsewhere the keyboard decides as usual;
 //   - `arabic`: Arabic letters always;
-//   - `english`: Latin letters always.
+//   - `english`: Latin letters always;
+//   - `system`: the keyboard of the system decides every letter, as in
+//     other programs (decision D-099).
 //
 // A key is known by its place on the keyboard (the `code` of a key event),
 // which does not change with the language of the system.
 
-/** Which language typing gives: by the place of the caret, always Arabic, always English. */
-export type TypingLanguage = 'caret' | 'arabic' | 'english';
+/** Which language typing gives: by the place of the caret, always Arabic, always English, or the system's keyboard. */
+export type TypingLanguage = 'caret' | 'arabic' | 'english' | 'system';
 
-/** The three choices in the order they are shown: English on the left, Arabic on the right. */
-export const TYPING_LANGUAGES: readonly TypingLanguage[] = ['english', 'caret', 'arabic'];
+/** The choices in the order they are shown: English on the left, Arabic on the right, then the system's keyboard. */
+export const TYPING_LANGUAGES: readonly TypingLanguage[] = ['english', 'caret', 'arabic', 'system'];
 
 /** One of the two languages a key can be written in. */
 export type KeyLanguage = 'ar' | 'en';

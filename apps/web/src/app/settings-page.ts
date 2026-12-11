@@ -999,6 +999,7 @@ export function settingsPage(app: App): SettingsView {
             { value: 'english', label: 'EN' },
             { value: 'caret', label: m.auto },
             { value: 'arabic', label: 'ع' },
+            { value: 'system', label: m.typingSystem },
           ] as const,
           () => now().typingLanguage,
           (language) => store.set({ typingLanguage: language }),

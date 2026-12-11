@@ -44,10 +44,12 @@ export const en = {
     caret:
       'In an Arabic word type Arabic, in an English word English; elsewhere the keyboard decides',
     arabic: 'Type Arabic, whatever the keyboard is set to',
+    system: 'Type what the keyboard of the system gives, as in other programs',
   },
   typingEnglish: 'English',
   typingCaret: 'By the place of the caret',
   typingArabic: 'Arabic',
+  typingSystem: 'System',
   typingNote: 'Auto: the language of the word the caret is in',
   digits: 'Digits that typing gives',
   digitsHint: {
@@ -211,6 +213,7 @@ export const en = {
     typingCaret: 'Typing language: by the place of the caret',
     typingArabic: 'Typing language: Arabic',
     typingEnglish: 'Typing language: English',
+    typingSystem: 'Typing language: the keyboard of the system',
     digitsWestern: 'Digits: type 0 to 9',
     digitsKeyboard: 'Digits: as the keyboard gives them',
     digitsArabic: 'Digits: type ٠ to ٩',
@@ -450,7 +453,7 @@ export const en = {
     },
     typing: {
       title: 'Typing language',
-      text: 'On Auto a key writes the language of the word the caret is in, with no change of keyboard. Or fix it: EN or Arabic.',
+      text: 'On Auto a key writes the language of the word the caret is in, with no change of keyboard. Or fix it: EN or Arabic, or leave it to the keyboard of the system.',
     },
     digits: {
       title: 'Western or Arabic digits',

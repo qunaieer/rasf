@@ -40,9 +40,11 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `typingHint.english` | Type English, whatever the keyboard is set to | اكتب بالإنجليزية أيًّا كانت لغة لوحة المفاتيح |
 | `typingHint.caret` | In an Arabic word type Arabic, in an English word English; elsewhere the keyboard decides | داخل كلمة عربية اكتب بالعربية، وداخل كلمة إنجليزية بالإنجليزية؛ وفي غير ذلك لوحة المفاتيح هي الحَكَم |
 | `typingHint.arabic` | Type Arabic, whatever the keyboard is set to | اكتب بالعربية أيًّا كانت لغة لوحة المفاتيح |
+| `typingHint.system` | Type what the keyboard of the system gives, as in other programs | اكتب ما تعطيه لوحة مفاتيح النظام، كما في البرامج الأخرى |
 | `typingEnglish` | English | إنجليزية |
 | `typingCaret` | By the place of the caret | بحسب موضع المؤشر |
 | `typingArabic` | Arabic | عربية |
+| `typingSystem` | System | النظام |
 | `typingNote` | Auto: the language of the word the caret is in | تلقائي: لغة الكلمة التي فيها المؤشر |
 | `digits` | Digits that typing gives | الأرقام عند الكتابة |
 | `digitsHint.western` | Type the digits 0 to 9, whatever the keyboard gives | اكتب الأرقام 0 إلى 9 أيًّا كان ما تعطيه لوحة المفاتيح |
@@ -176,6 +178,7 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `commands.typingCaret` | Typing language: by the place of the caret | لغة الكتابة: بحسب موضع المؤشر |
 | `commands.typingArabic` | Typing language: Arabic | لغة الكتابة: عربية |
 | `commands.typingEnglish` | Typing language: English | لغة الكتابة: إنجليزية |
+| `commands.typingSystem` | Typing language: the keyboard of the system | لغة الكتابة: لوحة مفاتيح النظام |
 | `commands.digitsWestern` | Digits: type 0 to 9 | الأرقام: اكتب 0 إلى 9 |
 | `commands.digitsKeyboard` | Digits: as the keyboard gives them | الأرقام: كما تعطيها لوحة المفاتيح |
 | `commands.digitsArabic` | Digits: type ٠ to ٩ | الأرقام: اكتب ٠ إلى ٩ |
@@ -376,7 +379,7 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `help.look.title` | Themes and fonts | السمات والخطوط |
 | `help.look.text` | Five themes, light and dark, an Arabic font and a Latin one, each with its size. In Settings, with a live example. | خمس سمات، فاتحة وداكنة، وخط عربي وخط لاتيني لكل منهما حجمه. في الإعدادات، مع مثال حيّ. |
 | `help.typing.title` | Typing language | لغة الكتابة |
-| `help.typing.text` | On Auto a key writes the language of the word the caret is in, with no change of keyboard. Or fix it: EN or Arabic. | في «تلقائي» يكتب المفتاح لغة الكلمة التي فيها المؤشر، بلا تبديل لوحة المفاتيح. أو ثبّتها: EN أو ع. |
+| `help.typing.text` | On Auto a key writes the language of the word the caret is in, with no change of keyboard. Or fix it: EN or Arabic, or leave it to the keyboard of the system. | في «تلقائي» يكتب المفتاح لغة الكلمة التي فيها المؤشر، بلا تبديل لوحة المفاتيح. أو ثبّتها: EN أو ع، أو اتركها للوحة مفاتيح النظام. |
 | `help.digits.title` | Western or Arabic digits | الأرقام العربية والإنجليزية |
 | `help.digits.text` | One press in the strip chooses the digits you type, 123 or the Arabic-Indic ones, whatever the keyboard gives. | بضغطة في الشريط تختار ما تكتبه: 123 أو الأرقام العربية، أياً كان ما تعطيه لوحة المفاتيح. |
 | `help.selection.title` | Selection follows the eye | التحديد يتبع ما تراه |
