@@ -24,7 +24,7 @@ tauri-plugin-single-instance = "=2.5.5"
 tauri-plugin-updater = "=2.14.1"
 notify = "=9.0.0"
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 # The fonts installed on the system, read from its font folders (D-094).
 fontdb = { version = "=0.24.0", default-features = false, features = ["fs", "memmap", "fontconfig"] }
 ttf-parser = { version = "=0.25.1", default-features = false, features = ["std", "opentype-layout", "apple-layout", "variable-fonts", "glyph-names"] }
