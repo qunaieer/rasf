@@ -99,7 +99,7 @@ Direction, colour and wrapping are **on the screen only**.
 
 Some apps (a chat app, a plain text box on a web page) take the direction of each line from its first letter. A line such as `Agent المربي يربي الصغيرات.` is an Arabic sentence, but it starts with a Latin word, so such an app lays it out from the left, with its words out of order.
 
-- Select the text and press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, or choose **Copy with direction** from the **…** menu. With nothing selected, the line of the caret is copied.
+- Select the text, right-click it and choose **Copy with direction**, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>. With nothing selected, the line of the caret is copied.
 - The copy carries one invisible direction mark before each line that needs it. Paste it as usual.
 - Your file is not changed, and ordinary copy (<kbd>Ctrl</kbd>+<kbd>C</kbd>) still gives the text exactly as it is in the file.
 

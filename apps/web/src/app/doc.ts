@@ -26,6 +26,8 @@ export type Notice =
   | { readonly kind: 'direction'; readonly mark?: 'RLM' | 'LRM'; readonly written: boolean }
   /** After "copy with direction": how many marks the copy carries, or that it could not be made. */
   | { readonly kind: 'copied'; readonly marks: number; readonly done: boolean }
+  /** "Paste" from the menu of the text, and the window may not read the clipboard. */
+  | { readonly kind: 'paste-refused' }
   | { readonly kind: 'not-valid'; readonly encoding: Encoding; readonly byte: number | undefined }
   | {
       readonly kind: 'unencodable';

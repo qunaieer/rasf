@@ -16,6 +16,7 @@ import {
   indentWithTab,
   isolateHistory,
   redo,
+  selectAll,
   undo,
 } from '@codemirror/commands';
 import { ensureSyntaxTree, syntaxTree, syntaxTreeAvailable } from '@codemirror/language';
@@ -978,6 +979,58 @@ export class RasfEditor {
   }
 
   focus(): void {
+    this.#view.focus();
+  }
+
+  // --- The clipboard, for a menu (decision D-101) ---------------------------
+
+  /**
+   * Copies or cuts as the keyboard does: the browser is asked to, and the
+   * editor answers its event as it answers Ctrl+C and Ctrl+X, so the text on
+   * the clipboard is the same (decision D-030). False when the browser refuses.
+   */
+  #clipboardCommand(command: 'copy' | 'cut'): boolean {
+    this.#view.focus();
+    const page = this.#view.dom.ownerDocument;
+    // With nothing selected a browser asks only if the event before it is
+    // taken; the editor then copies or cuts the line of the caret.
+    const allow = (event: Event): void => event.preventDefault();
+    page.addEventListener(`before${command}`, allow, true);
+    try {
+      return page.execCommand(command);
+    } catch {
+      return false;
+    } finally {
+      page.removeEventListener(`before${command}`, allow, true);
+    }
+  }
+
+  /** Copies the selection as Ctrl+C does. */
+  copy(): boolean {
+    return this.#clipboardCommand('copy');
+  }
+
+  /** Cuts the selection as Ctrl+X does. */
+  cut(): boolean {
+    return this.#clipboardCommand('cut');
+  }
+
+  /**
+   * Pastes a text at the selection as Ctrl+V does: the editor is handed the
+   * paste, so whoever listens for pastes hears of this one too.
+   */
+  paste(text: string): void {
+    this.#view.focus();
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    this.#view.contentDOM.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }
+
+  /** Selects the whole text, as Ctrl+A does. */
+  selectAll(): void {
+    selectAll(this.#view);
     this.#view.focus();
   }
 

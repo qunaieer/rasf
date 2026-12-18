@@ -649,6 +649,7 @@ export class App {
         this.#sheet,
       ),
     );
+    this.#body.addEventListener('contextmenu', (event) => this.#openTextMenu(event));
 
     // --- The flags list and the status bar ---
     this.#flagsTitle = h('h2', { id: 'flags-title' });
@@ -1135,6 +1136,36 @@ export class App {
       }, COPIED_NOTICE_MS);
     }
     this.focusBody();
+  }
+
+  /**
+   * Cuts or copies from the menu of the text, as the keys do (decision D-101).
+   * A browser that refuses is said in the notice row.
+   */
+  clip(action: 'cut' | 'copy'): void {
+    const doc = this.active;
+    if (!doc) return;
+    const done = action === 'cut' ? doc.editor.cut() : doc.editor.copy();
+    if (!done) this.#setNotice(doc, { kind: 'copied', marks: 0, done: false });
+  }
+
+  /**
+   * Pastes from the menu of the text. The clipboard has to be read, which a
+   * browser may refuse or ask about; then the notice row says to use the keys.
+   */
+  async pasteFromMenu(): Promise<void> {
+    const doc = this.active;
+    if (!doc) return;
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      this.#setNotice(doc, { kind: 'paste-refused' });
+      this.focusBody();
+      return;
+    }
+    if (text !== '') doc.editor.paste(text);
+    else doc.editor.focus();
   }
 
   /** Which language typing gives from now on, in every file (decision D-060). */
@@ -1690,6 +1721,62 @@ export class App {
   #closeOverlay(): void {
     this.#overlayOpen?.close();
     this.#overlayOpen = undefined;
+  }
+
+  /**
+   * The menu of the text (decision D-101): a right click in the text, or the
+   * menu key, opens a small menu of Rasf's own in place of the system's, so
+   * that its own actions are there. Elsewhere the system's menu stays.
+   */
+  #openTextMenu(event: MouseEvent): void {
+    const doc = this.active;
+    const target = event.target;
+    if (!doc || this.page !== 'none') return;
+    if (!(target instanceof Element) || !doc.element.contains(target)) return;
+    if (!target.closest('.cm-editor')) return;
+    event.preventDefault();
+    this.#closeOverlay();
+
+    const m = this.messages;
+    const editor = doc.editor;
+    // From the keyboard there is no pointer: the menu opens at the caret.
+    let { clientX: x, clientY: y } = event;
+    if (event.button !== 2 && x === 0 && y === 0) {
+      const caret = editor.caretRect();
+      const box = doc.element.getBoundingClientRect();
+      x = caret?.left ?? box.left + 24;
+      y = caret?.bottom ?? box.top + 24;
+    }
+    const copyWith = this.commands(m, false).find((command) => command.id === 'direction.copy');
+    const items: MenuItem[] = [
+      { label: m.textMenu.cut, keys: shortcutLabel('Mod+KeyX'), run: () => this.clip('cut') },
+      { label: m.textMenu.copy, keys: shortcutLabel('Mod+KeyC'), run: () => this.clip('copy') },
+      {
+        label: m.commands.copyWithDirection,
+        keys: copyWith ? this.keysOf(copyWith) : undefined,
+        run: () => void this.copyWithDirection(),
+      },
+      {
+        label: m.textMenu.paste,
+        keys: shortcutLabel('Mod+KeyV'),
+        run: () => void this.pasteFromMenu(),
+      },
+      {
+        label: m.textMenu.selectAll,
+        separated: true,
+        keys: shortcutLabel('Mod+KeyA'),
+        run: () => editor.selectAll(),
+      },
+    ];
+    const point = {
+      x,
+      y,
+      toLeft: document.documentElement.dir === 'rtl',
+      focus: () => editor.focus(),
+    };
+    this.#overlayOpen = openMenu(this.#overlay, point, m.textMenu.title, items, () => {
+      this.#overlayOpen = undefined;
+    });
   }
 
   #openMenu(): void {
@@ -2556,6 +2643,8 @@ export class App {
         return shown.marks === 0
           ? m.copiedNoMarks
           : fill(m.copiedWithMarks, { count: shown.marks });
+      case 'paste-refused':
+        return fill(m.pasteRefused, { keys: shortcutLabel('Mod+KeyV') });
       case 'not-valid':
         return fill(m.notValidIn, {
           encoding: ENCODING_NAMES[shown.encoding],

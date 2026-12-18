@@ -26,16 +26,33 @@ export interface Closable {
   close(): void;
 }
 
-/** Opens a menu under `anchor`. Arrow keys move, Enter chooses, Escape closes. */
+/**
+ * Where a menu opens when it is not under a button (the menu of a right
+ * click, decision D-101): a point of the window, and who takes the keyboard
+ * back when it closes.
+ */
+export interface MenuPoint {
+  readonly x: number;
+  readonly y: number;
+  /** It opens to the left of the point: an interface that reads from the right. */
+  readonly toLeft: boolean;
+  focus(): void;
+}
+
+/**
+ * Opens a menu under `anchor`, or at it when it is a point. Arrow keys move,
+ * Enter chooses, Escape closes.
+ */
 export function openMenu(
   overlay: HTMLElement,
-  anchor: HTMLElement,
+  anchor: HTMLElement | MenuPoint,
   label: string,
   items: readonly MenuItem[],
   onClose: () => void,
 ): Closable {
   const buttons: HTMLButtonElement[] = [];
   const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': label });
+  const button = anchor instanceof HTMLElement ? anchor : undefined;
   let open = true;
 
   const close = (refocus: boolean): void => {
@@ -43,13 +60,13 @@ export function openMenu(
     open = false;
     document.removeEventListener('pointerdown', outside, true);
     menu.remove();
-    anchor.setAttribute('aria-expanded', 'false');
+    button?.setAttribute('aria-expanded', 'false');
     if (refocus) anchor.focus();
     onClose();
   };
   const outside = (event: PointerEvent): void => {
     const target = event.target as Node;
-    if (!menu.contains(target) && !anchor.contains(target)) close(false);
+    if (!menu.contains(target) && !button?.contains(target)) close(false);
   };
 
   for (const item of items) {
@@ -99,16 +116,31 @@ export function openMenu(
     } else if (event.key === 'Tab') close(true);
   });
 
+  // A right click on the menu itself is not a question for the system's menu.
+  menu.addEventListener('contextmenu', (event) => event.preventDefault());
+
   overlay.append(menu);
-  // Under the button, opening towards the middle of the window: its edge on
-  // the button's edge that is nearer to the side of the window.
-  const box = anchor.getBoundingClientRect();
   const width = menu.offsetWidth;
-  const onLeftHalf = (box.left + box.right) / 2 < window.innerWidth / 2;
-  const left = onLeftHalf ? box.left : box.right - width;
-  menu.style.top = `${Math.round(box.bottom + 4)}px`;
+  let top: number;
+  let left: number;
+  if (button) {
+    // Under the button, opening towards the middle of the window: its edge
+    // on the button's edge that is nearer to the side of the window.
+    const box = button.getBoundingClientRect();
+    const onLeftHalf = (box.left + box.right) / 2 < window.innerWidth / 2;
+    left = onLeftHalf ? box.left : box.right - width;
+    top = box.bottom + 4;
+  } else {
+    // At the point, its corner on it; above the point where there is no
+    // room below.
+    const point = anchor as MenuPoint;
+    const height = menu.offsetHeight;
+    left = point.toLeft ? point.x - width : point.x;
+    top = point.y + height > window.innerHeight - 8 ? Math.max(8, point.y - height) : point.y;
+  }
+  menu.style.top = `${Math.round(top)}px`;
   menu.style.left = `${Math.round(Math.min(Math.max(8, left), window.innerWidth - width - 8))}px`;
-  anchor.setAttribute('aria-expanded', 'true');
+  button?.setAttribute('aria-expanded', 'true');
   document.addEventListener('pointerdown', outside, true);
   buttons.find((button) => !button.disabled)?.focus();
   return { close: () => close(false) };

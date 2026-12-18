@@ -37,6 +37,12 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `copiedWithMarks` | Copied, with hidden direction marks: {count}. Other apps show the lines in the same order. The file is not changed. | نُسخ النص ومعه علامات الاتجاه المخفية: {count}، لتعرض التطبيقات الأخرى أسطره بالترتيب نفسه. الملف لم يتغيّر. |
 | `copiedNoMarks` | Copied. No line needed a direction mark. | نُسخ النص. لا يحتاج أي سطر فيه إلى علامة اتجاه. |
 | `copyFailed` | The text could not be copied. | تعذّر نسخ النص. |
+| `pasteRefused` | This window is not allowed to read the clipboard. Paste with {keys}. | لا يُسمح لهذه النافذة بقراءة الحافظة. الصق بالاختصار {keys}. |
+| `textMenu.title` | Text actions | إجراءات النص |
+| `textMenu.cut` | Cut | قص |
+| `textMenu.copy` | Copy | نسخ |
+| `textMenu.paste` | Paste | لصق |
+| `textMenu.selectAll` | Select all | تحديد الكل |
 | `fieldsTool` | Fields | الحقول |
 | `fieldsOnly` | In the Fields view you type inside the boxes only. To change anything else, switch the view off. | في عرض الحقول تكتب داخل الصناديق فقط. لتغيير أي شيء آخر أوقف هذا العرض. |
 | `typing` | Language that typing gives | لغة الكتابة |

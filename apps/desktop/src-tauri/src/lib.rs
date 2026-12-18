@@ -686,6 +686,10 @@ pub fn run() {
                 .inner_size(1100.0, 800.0)
                 .min_inner_size(480.0, 360.0)
                 .visible(false)
+                // "Paste" in the menu of the text reads the clipboard (D-101).
+                // Without this the web engine asks the user first, on Windows
+                // and Linux; macOS has no such switch.
+                .enable_clipboard_access()
                 .initialization_script(init_script());
             // Portable mode: the web engine keeps its data beside the program too.
             if let Some(dir) = &place.webview {

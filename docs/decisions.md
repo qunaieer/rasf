@@ -103,7 +103,8 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-097 | The Markdown preview lines up row by row with the source, and the two ends meet | Agreed |
 | D-098 | The sign in the status bar shows the language typing gives | Agreed |
 | D-099 | A fourth choice for the language typing gives: the system's keyboard | Agreed |
-| D-100 | "Copy with direction": a copy that carries a direction mark before each line that needs one | Agreed |
+| D-100 | "Copy with direction": a copy that carries a direction mark before each line that needs one | Agreed; also in the menu of the text (D-101) |
+| D-101 | A menu of Rasf's own on a right click in the text | Agreed |
 
 ## D-001 Web technologies, TypeScript
 
@@ -1583,11 +1584,27 @@ U+200F and the embedding marks seem to be removed when a message is sent; U+061C
 - The order of a value inside a line of structure (`"title": "PDF هو التنسيق"`) cannot be said by one mark before the line; it would take a pair of marks inside the value, which is a change to the data. Left alone.
 - After U+061C, a number that stands before the first letter of the line is laid out as a number in Arabic text is (a range such as `3-5` shows its ends the other way round).
 - Whether the clipboard should also carry a rich form with the direction written in it, for editors that take one, is not decided.
-- Rasf has no menu of its own on a right click; the command is not there.
+- Rasf had no menu of its own on a right click when this was decided; D-101 adds one, with this command in it.
 
 **Not done:** rearranging the text so that it looks right where everything is laid out from the left. It reads right in one place only, breaks where a line wraps, and is out of order wherever else it is pasted.
 
 **In the code:** `directionMarkFor` in `packages/core/src/copy.ts`; `copyWithDirection` in `packages/editor/src/copy.ts`; `writeClipboard` in `apps/web/src/app/dom.ts`. **Tested on Windows and Chromium only (D-028):** `e2e/copy-direction.spec.ts`.
+
+## D-101 A menu of Rasf's own on a right click in the text
+
+A right click in the text showed the menu of the web engine, where Rasf cannot put an action of its own. A writer who has just selected a text looks there for "Copy with direction" (D-100).
+
+- **A right click in the text opens a small menu of Rasf's own,** built as the "…" menu of the strip is: **Cut, Copy, Copy with direction, Paste,** a line, **Select all,** each with its shortcut.
+- **It opens with its corner on the pointer:** to the right of it, or to the left in an interface that reads from the right; above it where there is no room below. The menu key and Shift+F10 open it at the caret. Arrows move in it, Enter chooses, Escape closes it; the keyboard goes back to the text.
+- **Each action does what its key does.** Cut and Copy ask the browser to cut or copy and the editor answers as it answers Ctrl+X and Ctrl+C: the same text on the clipboard (D-030), the line of the caret when nothing is selected. Paste hands the editor the text as a paste, so the offer after a paste (D-042) is made as usual.
+- **Paste has to read the clipboard.** The desktop window is allowed to on Windows and Linux (`enable_clipboard_access`); on macOS the system may ask. In a browser the user is asked once. Where it is refused, the notice row says to paste with Ctrl+V.
+- **Outside the text the menu of the system stays:** the find row, Settings, the Markdown preview, the pages.
+
+**Not in it:** the actions of the "…" menu and of the command box. The menu holds what is done to the text under the pointer; the rest is one key away (Ctrl+Shift+P).
+
+**Why not keep the system's menu:** it cannot be added to. Little is lost with it: spell checking is off in the text (a file of data is not prose), and its other items are the four that are kept.
+
+**In the code:** `MenuPoint` in `apps/web/src/app/overlays.ts`; `#openTextMenu`, `clip` and `pasteFromMenu` in `apps/web/src/app/app.ts`; `copy`, `cut`, `paste` and `selectAll` on the editor. **Tested on Windows and Chromium only (D-028):** `e2e/text-menu.spec.ts`.
 
 ## Milestones
 

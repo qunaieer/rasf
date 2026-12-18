@@ -39,6 +39,14 @@ export const en = {
     'Copied, with hidden direction marks: {count}. Other apps show the lines in the same order. The file is not changed.',
   copiedNoMarks: 'Copied. No line needed a direction mark.',
   copyFailed: 'The text could not be copied.',
+  pasteRefused: 'This window is not allowed to read the clipboard. Paste with {keys}.',
+  textMenu: {
+    title: 'Text actions',
+    cut: 'Cut',
+    copy: 'Copy',
+    paste: 'Paste',
+    selectAll: 'Select all',
+  },
   fieldsTool: 'Fields',
   fieldsOnly:
     'In the Fields view you type inside the boxes only. To change anything else, switch the view off.',
