@@ -1564,7 +1564,7 @@ The switch of D-060 had three choices: English, by the place of the caret, Arabi
 - **A line needs no mark** when its first letter already gives its order (a mark that is in the text counts as its first letter), or when it has no letter: a mark before a number would change how the number is laid out.
 - **The order a line is given.** In plain text and Markdown, the order its text reads in (D-051), so the mark goes before the marker of a heading, an item or a quote; a line of code reads from the left. In JSON, XML and YAML a line holds structure and reads from the left; only a line that is all text (the text of an element on its own line, a line of a block of text in YAML) takes the order of that text. The Left, Auto and Right switch is not asked: it moves lines on screen and says nothing about the order a text reads in.
 - **Otherwise it is a copy like any other** (D-030, D-053): the pieces of a selection follow each other, line breaks are written as the file has them, and with nothing selected the line of the caret is copied, here without its break.
-- **Nothing is written to the file** (D-008), and plain copy and cut are unchanged. The notice row says how many marks the copy carries.
+- **Nothing is written to the file** (D-008), and plain copy and cut are unchanged. The notice row says how many marks the copy carries, and leaves by itself after three seconds: it asks for nothing, and a notice to dismiss after every copy is in the way.
 
 **Why U+061C and not U+200F.** Tried in direct messages on X in December 2026, with lines that start with a Latin word:
 

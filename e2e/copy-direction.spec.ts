@@ -180,3 +180,11 @@ test('the command is in the small menu, with its shortcut', async ({ page }) => 
   await expect(page.locator('#notice-text')).toContainText('marks: 1');
   expect(await clipboardText(page)).toBe(`${ALM}Agent المربي يربي الصغيرات`);
 });
+
+test('the notice of a copy leaves by itself', async ({ page }) => {
+  await openPage(page);
+  await setText(page, 'Agent المربي يربي الصغيرات', 'a.txt');
+  await page.keyboard.press('Control+Shift+c');
+  await expect(page.locator('#notice-text')).toContainText('marks: 1');
+  await expect(page.locator('#notice')).toBeHidden({ timeout: 6000 });
+});

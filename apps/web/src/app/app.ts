@@ -228,6 +228,9 @@ const DIGIT_FACES: Record<TypedDigits, string | undefined> = {
 
 /** The three switches of the strip, in the order they fold in when the window is narrow. */
 const SWITCHES = ['digits', 'typing', 'direction'] as const;
+
+/** How long the notice of a copy with direction stays, in milliseconds (decision D-100). */
+const COPIED_NOTICE_MS = 3000;
 type SwitchId = (typeof SWITCHES)[number];
 
 /**
@@ -1122,7 +1125,15 @@ export class App {
     if (!doc) return;
     const copy = doc.editor.copyWithDirection();
     const done = copy.text !== '' && (await writeClipboard(copy.text));
-    this.#setNotice(doc, { kind: 'copied', marks: copy.marks, done });
+    const notice: Notice = { kind: 'copied', marks: copy.marks, done };
+    this.#setNotice(doc, notice);
+    // It says that the copy was made and asks for nothing, so it leaves by
+    // itself. A copy that failed stays until it is dismissed.
+    if (done) {
+      setTimeout(() => {
+        if (doc.notice === notice) this.#setNotice(doc, undefined);
+      }, COPIED_NOTICE_MS);
+    }
     this.focusBody();
   }
 
