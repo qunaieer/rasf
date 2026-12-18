@@ -97,7 +97,7 @@ Direction, colour and wrapping are **on the screen only**.
 
 ## Copying Arabic into other apps
 
-Some apps (a chat app, a plain text box on a web page) take the direction of each line from its first letter. A line such as `Agent المربي يربي الصغيرات.` is an Arabic sentence, but it starts with a Latin word, so such an app lays it out from the left, with its words out of order.
+Some apps (a chat app, a plain text box on a web page) take the direction of each line from its first letter. A line such as `English والعربية يجتمعان في سطر واحد.` is an Arabic sentence, but it starts with a Latin word, so such an app lays it out from the left, with its words out of order.
 
 - Select the text, right-click it and choose **Copy with direction**, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>. With nothing selected, the line of the caret is copied.
 - The copy carries one invisible direction mark before each line that needs it. Paste it as usual.
