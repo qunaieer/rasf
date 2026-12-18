@@ -34,6 +34,9 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `directionWritten` | A {mark} was written before this text, so that other programs show it in the same order. It is an invisible character in the file; undo takes it back. | كُتبت {mark} قبل هذا النص لتعرضه البرامج الأخرى بالترتيب نفسه. هي محرف مخفي في الملف، والتراجع يزيلها. |
 | `directionAlready` | This text already starts with a {mark}. | في أول هذا النص {mark} من قبل. |
 | `directionNoText` | Put the caret in a text first. | ضع المؤشر داخل نص أولًا. |
+| `copiedWithMarks` | Copied, with hidden direction marks: {count}. Other apps show the lines in the same order. The file is not changed. | نُسخ النص ومعه علامات الاتجاه المخفية: {count}، لتعرض التطبيقات الأخرى أسطره بالترتيب نفسه. الملف لم يتغيّر. |
+| `copiedNoMarks` | Copied. No line needed a direction mark. | نُسخ النص. لا يحتاج أي سطر فيه إلى علامة اتجاه. |
+| `copyFailed` | The text could not be copied. | تعذّر نسخ النص. |
 | `fieldsTool` | Fields | الحقول |
 | `fieldsOnly` | In the Fields view you type inside the boxes only. To change anything else, switch the view off. | في عرض الحقول تكتب داخل الصناديق فقط. لتغيير أي شيء آخر أوقف هذا العرض. |
 | `typing` | Language that typing gives | لغة الكتابة |
@@ -175,6 +178,7 @@ Rules (docs/design.md, decision D-038): plain and short; the same thing has the 
 | `commands.directionWrite` | Write the direction of this text into the file | تثبيت اتجاه هذا النص في الملف |
 | `commands.directionWriteRtl` | Write a right-to-left mark before this text | كتابة علامة من اليمين إلى اليسار قبل هذا النص |
 | `commands.directionWriteLtr` | Write a left-to-right mark before this text | كتابة علامة من اليسار إلى اليمين قبل هذا النص |
+| `commands.copyWithDirection` | Copy with direction | نسخ مع الاتجاه |
 | `commands.typingCaret` | Typing language: by the place of the caret | لغة الكتابة: بحسب موضع المؤشر |
 | `commands.typingArabic` | Typing language: Arabic | لغة الكتابة: عربية |
 | `commands.typingEnglish` | Typing language: English | لغة الكتابة: إنجليزية |

@@ -235,6 +235,7 @@ test.describe('the strip', () => {
       /^Convert encoding/,
       /^Line endings/,
       /^Write the direction of this text into the file/,
+      /^Copy with direction/,
       /^Keyboard shortcuts/,
       /^Help/,
       /^About Rasf/,

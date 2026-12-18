@@ -35,6 +35,10 @@ export const en = {
     'A {mark} was written before this text, so that other programs show it in the same order. It is an invisible character in the file; undo takes it back.',
   directionAlready: 'This text already starts with a {mark}.',
   directionNoText: 'Put the caret in a text first.',
+  copiedWithMarks:
+    'Copied, with hidden direction marks: {count}. Other apps show the lines in the same order. The file is not changed.',
+  copiedNoMarks: 'Copied. No line needed a direction mark.',
+  copyFailed: 'The text could not be copied.',
   fieldsTool: 'Fields',
   fieldsOnly:
     'In the Fields view you type inside the boxes only. To change anything else, switch the view off.',
@@ -210,6 +214,7 @@ export const en = {
     directionWrite: 'Write the direction of this text into the file',
     directionWriteRtl: 'Write a right-to-left mark before this text',
     directionWriteLtr: 'Write a left-to-right mark before this text',
+    copyWithDirection: 'Copy with direction',
     typingCaret: 'Typing language: by the place of the caret',
     typingArabic: 'Typing language: Arabic',
     typingEnglish: 'Typing language: English',

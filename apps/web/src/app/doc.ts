@@ -24,6 +24,8 @@ export type Notice =
   | { readonly kind: 'fallback'; readonly fallback: DecodeFallback }
   /** After "write the direction into the file": the mark, and whether it was written now. */
   | { readonly kind: 'direction'; readonly mark?: 'RLM' | 'LRM'; readonly written: boolean }
+  /** After "copy with direction": how many marks the copy carries, or that it could not be made. */
+  | { readonly kind: 'copied'; readonly marks: number; readonly done: boolean }
   | { readonly kind: 'not-valid'; readonly encoding: Encoding; readonly byte: number | undefined }
   | {
       readonly kind: 'unencodable';

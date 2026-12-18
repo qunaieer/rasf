@@ -16,3 +16,9 @@ export interface FlagNote {
   /** What the fix does, for the button's tooltip. */
   readonly fixHint?: string;
 }
+
+/** What "copy with direction" puts on the clipboard, and how many marks it added (decision D-100). */
+export interface DirectedCopy {
+  readonly text: string;
+  readonly marks: number;
+}

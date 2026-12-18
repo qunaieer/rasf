@@ -33,7 +33,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-027 | Technical tokens inside content read as typed | Agreed, extended by D-050; ranges changed by D-052, signed numbers by D-057 |
 | D-028 | Windows only until the app is complete on Windows | Agreed |
 | D-029 | Encoding warnings, explicit conversions and flags | Agreed, flags extended by D-041 |
-| D-030 | Clipboard and undo keep the text exactly as stored | Agreed; a selection of several pieces added by D-053 |
+| D-030 | Clipboard and undo keep the text exactly as stored | Agreed; a selection of several pieces added by D-053; a second kind of copy, with direction marks, by D-100 |
 | D-031 | XML: a sentence with tags inside it reads as one sentence | Agreed, extended by D-050; how the tags are drawn changed by D-062 |
 | D-032 | Markdown: the dialect, one side per block, an option for list items | Agreed; the option for list items removed, and where markers, code and the front matter stand in Left and Right changed, by D-064 |
 | D-033 | Brackets and quotes: matching everywhere, pairing in structure only | Agreed |
@@ -103,6 +103,7 @@ Decisions agreed for Rasf, with the reason for each. Add new decisions at the en
 | D-097 | The Markdown preview lines up row by row with the source, and the two ends meet | Agreed |
 | D-098 | The sign in the status bar shows the language typing gives | Agreed |
 | D-099 | A fourth choice for the language typing gives: the system's keyboard | Agreed |
+| D-100 | "Copy with direction": a copy that carries a direction mark before each line that needs one | Agreed |
 
 ## D-001 Web technologies, TypeScript
 
@@ -1552,6 +1553,41 @@ The switch of D-060 had three choices: English, by the place of the caret, Arabi
 **In the code:** `TypingLanguage` and `TYPING_LANGUAGES` in `packages/core/src/typing.ts`; `decided` in `packages/editor/src/typing.ts`.
 
 **Why:** the editor's help with the language should be a choice, not a rule: some writers switch the keyboard themselves and want nothing changed.
+
+## D-100 "Copy with direction": a copy that carries a direction mark before each line that needs one
+
+**The problem.** A line that is Arabic but starts with a Latin word (`Agent المربي، يربي ال Agents الصغيرات.`) reads right in Rasf (D-051). Copied (as stored, D-030) and pasted into a program that takes the direction of each line from its first letter, it is laid out from the left with its words out of order. D-056 answers this for a file, by writing a mark into it. A text that is only being sent somewhere needs the mark in what is pasted, not in the file.
+
+**The command, "Copy with direction" (`نسخ مع الاتجاه`)**, Ctrl+Shift+C, in the "…" menu and the command box:
+
+- It puts the selection on the clipboard with one direction mark before each line whose first letter would give another order than the one Rasf shows: the Arabic letter mark (U+061C) before a line that reads from the right, the left-to-right mark (U+200E) before one that reads from the left.
+- **A line needs no mark** when its first letter already gives its order (a mark that is in the text counts as its first letter), or when it has no letter: a mark before a number would change how the number is laid out.
+- **The order a line is given.** In plain text and Markdown, the order its text reads in (D-051), so the mark goes before the marker of a heading, an item or a quote; a line of code reads from the left. In JSON, XML and YAML a line holds structure and reads from the left; only a line that is all text (the text of an element on its own line, a line of a block of text in YAML) takes the order of that text. The Left, Auto and Right switch is not asked: it moves lines on screen and says nothing about the order a text reads in.
+- **Otherwise it is a copy like any other** (D-030, D-053): the pieces of a selection follow each other, line breaks are written as the file has them, and with nothing selected the line of the caret is copied, here without its break.
+- **Nothing is written to the file** (D-008), and plain copy and cut are unchanged. The notice row says how many marks the copy carries.
+
+**Why U+061C and not U+200F.** Tried in direct messages on X in December 2026, with lines that start with a Latin word:
+
+| Before each line | Android app | Web |
+|---|---|---|
+| nothing | out of order | out of order |
+| U+200F | out of order | out of order |
+| U+061C | right order, right side | right order, left side |
+| U+202B … U+202C | out of order | out of order |
+| U+2067 … U+2069 | right order, left side | right order, left side |
+
+U+200F and the embedding marks seem to be removed when a message is sent; U+061C is kept. The web page keeps every message on the left whatever its text, which no character in the text changes. D-056 keeps U+200F: it is the mark the standards name for a file, and a file is not sent through such a service.
+
+**Known limits:**
+
+- The order of a value inside a line of structure (`"title": "PDF هو التنسيق"`) cannot be said by one mark before the line; it would take a pair of marks inside the value, which is a change to the data. Left alone.
+- After U+061C, a number that stands before the first letter of the line is laid out as a number in Arabic text is (a range such as `3-5` shows its ends the other way round).
+- Whether the clipboard should also carry a rich form with the direction written in it, for editors that take one, is not decided.
+- Rasf has no menu of its own on a right click; the command is not there.
+
+**Not done:** rearranging the text so that it looks right where everything is laid out from the left. It reads right in one place only, breaks where a line wraps, and is out of order wherever else it is pasted.
+
+**In the code:** `directionMarkFor` in `packages/core/src/copy.ts`; `copyWithDirection` in `packages/editor/src/copy.ts`; `writeClipboard` in `apps/web/src/app/dom.ts`. **Tested on Windows and Chromium only (D-028):** `e2e/copy-direction.spec.ts`.
 
 ## Milestones
 

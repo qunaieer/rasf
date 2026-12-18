@@ -237,6 +237,14 @@ export function buildCommands(app: App, messages: Messages, withSamples: boolean
       run: () => app.writeDirection('ltr'),
     },
     {
+      id: 'direction.copy',
+      group: 'editing',
+      title: c.copyWithDirection,
+      keys: ['Mod+Shift+KeyC'],
+      enabled: has,
+      run: () => void app.copyWithDirection(),
+    },
+    {
       id: 'typing.caret',
       group: 'direction',
       title: c.typingCaret,

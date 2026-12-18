@@ -147,3 +147,4 @@ export {
   type PasteContext,
   type PasteIssue,
 } from './paste.ts';
+export { COPY_MARK_LTR, COPY_MARK_RTL, directionMarkFor } from './copy.ts';

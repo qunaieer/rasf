@@ -12,16 +12,17 @@
 2. [The first start](#the-first-start)
 3. [The side of the lines: Left, Auto, Right](#the-side-of-the-lines-left-auto-right)
 4. [What Rasf never changes in your file](#what-rasf-never-changes-in-your-file)
-5. [Typing language and digits](#typing-language-and-digits)
-6. [The Fields view](#the-fields-view)
-7. [Invisible characters](#invisible-characters)
-8. [Arabic-aware search](#arabic-aware-search)
-9. [Encodings and line endings](#encodings-and-line-endings)
-10. [Warnings and fixes](#warnings-and-fixes)
-11. [Markdown preview](#markdown-preview)
-12. [Settings and updates](#settings-and-updates)
-13. [Useful shortcuts](#useful-shortcuts)
-14. [Known limits](#known-limits)
+5. [Copying Arabic into other apps](#copying-arabic-into-other-apps)
+6. [Typing language and digits](#typing-language-and-digits)
+7. [The Fields view](#the-fields-view)
+8. [Invisible characters](#invisible-characters)
+9. [Arabic-aware search](#arabic-aware-search)
+10. [Encodings and line endings](#encodings-and-line-endings)
+11. [Warnings and fixes](#warnings-and-fixes)
+12. [Markdown preview](#markdown-preview)
+13. [Settings and updates](#settings-and-updates)
+14. [Useful shortcuts](#useful-shortcuts)
+15. [Known limits](#known-limits)
 
 ## Installing
 
@@ -94,6 +95,18 @@ Direction, colour and wrapping are **on the screen only**.
 
 **Why it matters:** JSON, XML, YAML and many other files are read by other programs. If an editor added one invisible character to make the display nicer, the value would change: a key that no longer matches, a test that fails, a translation that shows oddly in the app.
 
+## Copying Arabic into other apps
+
+Some apps (a chat app, a plain text box on a web page) take the direction of each line from its first letter. A line such as `Agent المربي يربي الصغيرات.` is an Arabic sentence, but it starts with a Latin word, so such an app lays it out from the left, with its words out of order.
+
+- Select the text and press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, or choose **Copy with direction** from the **…** menu. With nothing selected, the line of the caret is copied.
+- The copy carries one invisible direction mark before each line that needs it. Paste it as usual.
+- Your file is not changed, and ordinary copy (<kbd>Ctrl</kbd>+<kbd>C</kbd>) still gives the text exactly as it is in the file.
+
+Use it for text that people will read. For text that goes into another file or program, use ordinary copy: the marks are characters, and would become part of the data.
+
+An app that keeps all its lines on one side, or removes such marks, is beyond what a copy can do.
+
 ## Typing language and digits
 
 - **Typing language:** in Auto, a key types the language of the word the caret is in, so you need not switch the keyboard each time. You can also fix it in the strip: **EN** or **ع**, or choose **System** to let the keyboard decide every letter, as in other programs. A small flag on the caret, and the sign in the status bar, show the language of the next letter.
@@ -156,6 +169,7 @@ Open **Settings** from the strip. It has the themes (five, light and dark), the 
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd> | Find / replace |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | The Fields view |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Side of the lines: Auto |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Copy with direction, for pasting into other apps |
 | <kbd>Ctrl</kbd>+<kbd>,</kbd> | Settings |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | All actions: type the name of any action, in Arabic or English |
 | <kbd>F1</kbd> | All shortcuts |

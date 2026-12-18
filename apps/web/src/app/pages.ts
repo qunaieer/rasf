@@ -49,7 +49,13 @@ const SHORTCUTS: readonly { readonly group: Group; readonly rows: readonly KeyRo
   { group: 'tabs', rows: ['tab.next', 'tab.previous', 'tab.back', 'tab.forward', 'tab.reopen'] },
   {
     group: 'direction',
-    rows: ['direction.right', 'direction.left', 'direction.auto', 'direction.write'],
+    rows: [
+      'direction.right',
+      'direction.left',
+      'direction.auto',
+      'direction.write',
+      'direction.copy',
+    ],
   },
   {
     group: 'find',

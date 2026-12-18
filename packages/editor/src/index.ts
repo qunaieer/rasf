@@ -10,7 +10,7 @@ export {
   type Unsubscribe,
 } from './host/host.ts';
 export { MemoryHost, type MemoryHostOptions } from './host/memory-host.ts';
-export type { FlagNote, MarkRange } from './types.ts';
+export type { DirectedCopy, FlagNote, MarkRange } from './types.ts';
 export {
   RasfEditor,
   type EditorOptions,

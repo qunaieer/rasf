@@ -31,7 +31,7 @@ import { directionOf, messagesFor, type Messages } from '../locales/index.ts';
 import { ENCODING_NAMES, buildCommands, type Command } from './commands.ts';
 import { comparePage } from './compare.ts';
 import { Doc, type Notice } from './doc.ts';
-import { fill, focusable, h, trapFocus } from './dom.ts';
+import { fill, focusable, h, trapFocus, writeClipboard } from './dom.ts';
 import { FindBar } from './findbar.ts';
 import { APP_ICON, APP_ICON_GROUND, ICONS, ICON_COLOURS } from './icons.ts';
 import { Inspector } from './inspector.ts';
@@ -1111,6 +1111,21 @@ export class App {
     this.focusBody();
   }
 
+  /**
+   * Copies the selection for a program that goes by the first letter of each
+   * line: the same text, with a direction mark before each line that needs
+   * one (decision D-100). The file is not changed, and plain copy stays as it
+   * is (decision D-030).
+   */
+  async copyWithDirection(): Promise<void> {
+    const doc = this.active;
+    if (!doc) return;
+    const copy = doc.editor.copyWithDirection();
+    const done = copy.text !== '' && (await writeClipboard(copy.text));
+    this.#setNotice(doc, { kind: 'copied', marks: copy.marks, done });
+    this.focusBody();
+  }
+
   /** Which language typing gives from now on, in every file (decision D-060). */
   setTypingLanguage(language: TypingLanguage): void {
     this.settings.set({ typingLanguage: language });
@@ -1703,6 +1718,7 @@ export class App {
       { label: `${m.menu.convert} ›`, disabled: !has, run: () => this.openCommands('convert') },
       { label: `${m.menu.endings} ›`, disabled: !has, run: () => this.openCommands('endings') },
       ...item('direction.write'),
+      ...item('direction.copy'),
       {
         label: m.showMarks,
         separated: true,
@@ -2524,6 +2540,11 @@ export class App {
           : fill(shown.written ? m.directionWritten : m.directionAlready, {
               mark: m.invisible.names[shown.mark],
             });
+      case 'copied':
+        if (!shown.done) return m.copyFailed;
+        return shown.marks === 0
+          ? m.copiedNoMarks
+          : fill(m.copiedWithMarks, { count: shown.marks });
       case 'not-valid':
         return fill(m.notValidIn, {
           encoding: ENCODING_NAMES[shown.encoding],

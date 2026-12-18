@@ -65,3 +65,45 @@ export function trapFocus(root: HTMLElement, event: KeyboardEvent): void {
     first.focus();
   }
 }
+
+/**
+ * Puts a text on the clipboard exactly as given, the way a copy from the
+ * page does: the browser is asked to copy, and the copy is handed this text.
+ * (The clipboard interface is not used first: on Windows it rewrites every
+ * line break as CRLF.)
+ */
+function copyThroughEvent(text: string): boolean {
+  let done = false;
+  // Without a selection the browser copies only if "beforecopy" is taken.
+  const allow = (event: Event): void => event.preventDefault();
+  const give = (event: ClipboardEvent): void => {
+    if (!event.clipboardData) return;
+    event.clipboardData.setData('text/plain', text);
+    event.preventDefault();
+    // The editor answers a copy with its selection; this copy is not that.
+    event.stopImmediatePropagation();
+    done = true;
+  };
+  document.addEventListener('beforecopy', allow, true);
+  document.addEventListener('copy', give, true);
+  try {
+    document.execCommand('copy');
+  } catch {
+    done = false;
+  } finally {
+    document.removeEventListener('beforecopy', allow, true);
+    document.removeEventListener('copy', give, true);
+  }
+  return done;
+}
+
+/** Puts a text on the clipboard; false when the window is not allowed to. */
+export async function writeClipboard(text: string): Promise<boolean> {
+  if (copyThroughEvent(text)) return true;
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

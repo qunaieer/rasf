@@ -71,6 +71,7 @@ import {
   type TextLike,
 } from '@rasf/formats';
 import { clipboard } from './clipboard.ts';
+import { copyWithDirection } from './copy.ts';
 import {
   collapsed,
   foldEverything,
@@ -122,7 +123,7 @@ import { caretLineMarks } from './selection-layer.ts';
 import { pairingEnabled } from './pairing.ts';
 import { typedDigitsWanted } from './digits.ts';
 import { keyboardSeen, typedLanguage, typing, typingLanguage } from './typing.ts';
-import type { FlagNote, MarkRange } from './types.ts';
+import type { DirectedCopy, FlagNote, MarkRange } from './types.ts';
 import {
   DEFAULT_THEME_CHOICE,
   TOKEN_ROLES,
@@ -1204,6 +1205,18 @@ export class RasfEditor {
       });
     }
     return { mark: rtl ? 'RLM' : 'LRM', written };
+  }
+
+  /**
+   * The selection as text for a program that takes the direction of each line
+   * from its first letter: the same text, with a direction mark before each
+   * line such a program would lay out in another order than Rasf does
+   * (decision D-100). With nothing selected, the line of the caret.
+   *
+   * Nothing is written to the file; the caller puts the text on the clipboard.
+   */
+  copyWithDirection(): DirectedCopy {
+    return copyWithDirection(this.#view.state, this.#formatModule);
   }
 
   /** The direction regions of the whole document in the current mode (parses it fully if needed). */
